@@ -1,0 +1,27 @@
+# STM32CubeIDE
+Debug/
+Release/
+*.launch
+.settings/
+*.su
+*.o
+*.d
+*.elf
+*.map
+*.list
+
+# Arduino / PlatformIO (ESP32-CAM)
+.pio/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
