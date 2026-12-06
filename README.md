@@ -1,7 +1,7 @@
 # Yapay Zekâ Destekli Hedef Tespit ve Takip Gimbalı
 
 > 🚧 **Geliştirme devam ediyor.** STM32 kontrol yazılımı ve servo testleri çalışıyor, ESP32-CAM tarafına geçildi.
-> Her adım, karşılaşılan sorunlar ve çözümleri fotoğraf/videolarıyla birlikte [geliştirme günlüğünde](docs/devlog.md) anlatılıyor.
+> Kurulumdan bugüne her adım, karşılaşılan hatalar ve çözümleri fotoğraflarıyla birlikte **[Adımlar](adimlar/README.md)** sayfasında.
 
 Kameranın gördüğü hedefi yapay zekâ ile bulan ve iki eksenli bir gimbal ile hedefi görüntünün ortasında tutmaya çalışan küçük bir sistem. Fikir, İHA'lardaki elektro-optik gimballerin çok küçük ve basit bir versiyonunu sıfırdan kurmak.
 
@@ -58,8 +58,9 @@ ground-station/
   tools/send_packets.py        → PC'den sahte hedef paketi gönderen test betiği
 docs/
   protocol.md                  → UART paket protokolü
-  devlog.md                    → geliştirme günlüğü (adımlar, sorunlar, çözümler)
-  images/                      → adım adım fotoğraflar, ekran görüntüleri ve videolar
+adimlar/
+  README.md                    → kurulumdan bugüne adım adım anlatım, hatalar ve çözümler (fotoğraflı)
+  gelistirme-gunlugu.md        → saat saat tutulan ham geliştirme notları
 ```
 
 ## Yol haritası
