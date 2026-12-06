@@ -452,3 +452,70 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - 00:57 hazal Robocombo linki buldu: "ESP32-CAM-MB USB Modül - CH340C - ESP21-CAM Adaptör" (stok 292, CH340C, sadece alt kart). Doğru ürün olarak onaylandı. Not: MB kartı ESP32-CAM'in 5V'unu USB'den verir → servoları ayrı adaptörle beslemeye devam.
 - 01:00 hazal: "bunların olay ne" (5V 2A adaptör + klemensli DC jak). Ne oldukları ve breadboard'a nasıl bağlanacakları detaylı açıklandı.
 - 01:03 hazal'ın Robocombo sepeti: ESP32-CAM-MB (74 TL) ✓, DT-830D multimetre (153.5 TL) ✓, PL2303 USB-TTL x4 (Windows'ta sahte PL2303HX sürücü sorunu riski → CP2102/CH340 önerildi, 1-2 adet yeter), "Klemens girişli ERKEK DC jak" ✗ (adaptör fişi erkek, DİŞİ jak gerekir; adaptör de sepette yok).
+
+## 6 Aralık 2026
+
+*Not: Bu notlardaki "Adım 6/7/8", adimlar/README.md sayfasında sırasıyla 9–10, 11 ve 12. bölümlere karşılık geliyor.*
+
+- 13:28 hazal FTDI'ı test etti: TX ile RX'i birleştirip (loopback) Docklight'tan "deneme 1" gönderdi. Sonuç: 14:27:45.352 TX "deneme 1" → 14:27:45.364 RX "deneme 1" (12 ms) ✔; ama 5,5 sn sonra "General I/O error on COM6 – General error while accessing the communication port" ✗.
+- hazal'ın sorusu: "usb ttl mantıken çalışıyor haksız mıyım"
+- Değerlendirme: Kısmen haklı. USB tarafı ve FT232RL'in TX/RX hattı veri taşıyabiliyor. Ama port birkaç saniye sonra koptu ve kart kablosuzken de aşırı ısınıyordu. Bu, çipin içinde bir yerin (muhtemelen 3.3V regülatörü ya da bir pinin koruma diyotu) fazla akım çektiğini gösteriyor. Isınma → çip ya da bilgisayarın USB koruması bağlantıyı kesiyor → I/O hatası. Böyle bir kart ESP32-CAM'e bağlanırsa yükleme yarıda kopar (dünkü %7 kopmasıyla aynı belirti) ve ESP32'ye ya da USB portuna zarar verebilir. Kullanılmaması önerildi; Nucleo köprüsü ya da ESP32-CAM-MB.
+- 13:32 Düzeltme (hazal): I/O hatası FTDI'dan değil, kabloyu kendisi çektiği için çıkmış. İkinci loopback testinde (`adim9-01-ftdi-loopback.png`) "aaaaaaaaaaaaaa" üç kez gönderildi, üçü de 8–17 ms içinde doğru geri geldi ✔. hazal: "usb ttl ısınıyor ama çalışıyor bence". Sonuç: FT232RL'in veri yolu sağlam, ama kablosuzken bile ısınması anormal akım çektiğini gösteriyor. Karar: gözetimli, kısa bir yükleme denemesi yapılabilir (ısı kontrolü + GND kablosunun − sütununda olduğunun fotoğrafla teyidi). Aynı yerde tekrar koparsa Nucleo köprüsüne geçilecek; köprü şeması hazırlandı.
+- 13:34 hazal: "servo bağlantılarını direkt çıkartıyorum breadboard sadece esp32 cam kod yüklemesi için burada olacak". Servo kabloları (kırmızı/kahverengi/turuncu) ve Nucleo bağlantıları sökülüyor; breadboard'da yalnızca adaptör (+/−), 470 µF kondansatör, ESP32-CAM 5V/GND ve FTDI GND kalacak.
+- 13:46 Sadeleştirilmiş breadboard (`adim9-02-sade-breadboard.jpeg`), adaptör etiketi ve kondansatör kutusu (kullanılan 470 µF 16V). Not: QC3.0 ancak telefon D+/D− hatlarından "pazarlık" yaparsa 9/12V'a çıkar; kesik kablonun veri telleri bantlı ve bağlantısız → çıkış 5V kalır. 16V kondansatör 5V için uygun. Fotoğraf eğik olduğu için kablo sütunları kesin seçilemedi; FTDI GND kablosu breadboard'da görünmüyor → tepeden fotoğraf ve FTDI GND'nin yeri soruldu.
+- 13:53 Sade kablolama kontrolü (adim9-03/04). FTDI: kahverengi en sağdaki GND'de, yeşil TX, mavi RX, DTR/VCC/CTS boş, jumper 3.3V ✔. ESP32-CAM flaş-LED sırası: uçtaki bağlantısız GND boş ✔, U0T/U0R'de mavi/yeşil, GND+IO0 mor köprü ✔; karşı sırada 5V/GND sarı/siyah ✔. Breadboard: kahverengi FTDI GND mavi çizgili (−) sütunda görünüyor ✔. Fotoğraftan seçilemeyen: sarı/siyah ikili soketin yönü (sarı dış/kırmızı çizgili sütunda olmalı) ve kondansatör şeridinin − tarafta olması → hazal'dan gözle teyit istendi, sonra güç.
+
+### 6 Ara 15:00 — Sadeleştirilmiş bağlantıyla derleme
+- hazal: "şu an derlendi" — esp32cam_test derlendi: 397595 bayt (%12 program alanı), global değişkenler 35140 bayt (%10). FTDI takılmadan derlendi (FTDI'ın takılı kalma süresini kısaltmak için).
+- Sonraki: adaptör → FTDI (COM6) → RST bir kez → Upload. Sonuç bekleniyor.
+
+### 6 Ara 15:03 — ✅ ESP32-CAM'e ilk kod yüklendi
+- Sadeleştirilmiş bağlantıyla (breadboard'da sadece şarj adaptörü, 470µF, ESP32 5V/GND, FTDI GND) yükleme %100 bitti: "Wrote 397744 bytes (228271 compressed) ... in 20.8 s", "Hash of data verified", "Hard resetting via RTS pin". Ekran: adim9-05-yukleme-basarili.png
+- Sonuç: Sorun 12/13 sonrası FTDI ısınsa da çalışıyor; önceki %7 kopması büyük ihtimalle servolar/kalabalık bağlantı ve kablo oynamasıydı.
+- Sonraki: IO0 köprüsü çıkar → Serial Monitor 115200 → RST → sensör PID 0x2145 ve kare satırları beklenir.
+
+### 6 Ara 15:10 — ✅ Kamera çalışıyor (ilk kareler)
+- IO0 köprüsü çıkarıldı, Serial Monitor 115200, RST. Çıktı: "Kare 6..10: 320x240, 153600 bayt, orta piksel=0x7AB5 / 0x9AB5 / 0x39B5 ..." Ekran: adim10-01-ilk-kareler.png
+- 153600 = 320×240×2 → her piksel 2 bayt (RGB565), GC2145 beklendiği gibi ham görüntü veriyor. Orta piksel değeri değişiyor → sensör gerçekten ışık görüyor.
+- Adım 6 (ESP32-CAM ortamı + ilk görüntü) TAMAM.
+
+### 6 Ara 15:12 — Adım 7: Görüntüyü bilgisayarda görmek (Wi-Fi)
+- hazal: "geç"
+- Karar: Görüntüyü seri port yerine Wi-Fi ile göstermek. Neden: 115200 baud'da tek 320x240 kare (153600 bayt) ~13 sn sürer, FTDI de ısınıyor; Wi-Fi'da yükleme sonrası FTDI gerekmez, ESP32 breadboard'dan beslenir.
+- Yeni kod: Desktop\gimbal\esp32cam_web\esp32cam_web.ino — Wi-Fi'a bağlanır, web sunucusu açar: "/" canlı görüntü sayfası, "/stream" MJPEG akışı, "/foto" tek JPEG. GC2145 donanımsal JPEG yapmadığı için RGB565 kare frame2jpg ile yazılımla JPEG'e çevriliyor.
+- Wi-Fi adı/şifresi hazal tarafından dosyaya yazılacak (şifre sohbete/depoya konmaz).
+
+### 6 Ara 15:45 — Adım 6 açıklaması istendi
+- hazal: "şimdi u 6. adımda esp32yi bağlarken ne yaptık hangi protokol kullandık kod tam olarak ne yapıyor bunları açıkla bana detaylı ardından adım 7ye geç"
+- Anlatılanlar: FTDI = USB↔UART tercümanı (COM6); UART (TX/RX çapraz, 115200 baud, başlangıç/8 veri/bitiş biti, 3.3V seviye, ortak GND şart); 5V'un breadboard'dan gelme nedeni (Wi-Fi'da 300 mA+, FTDI karşılayamaz) ve 470µF'ın görevi; ROM bootloader + IO0 LOW = indirme modu, RST; esptool adımları (0x1000 bootloader, 0x8000 bölüm tablosu, 0x10000 uygulama, hash doğrulama).
+- Kodda 3 protokol: UART (PC), SCCB (kamera ayar/PID, I2C benzeri), DVP (8 bit paralel görüntü; XCLK/PCLK/VSYNC/HREF). Kod satır satır: kamera config (LEDC→XCLK, RGB565 5-6-5, QVGA, frame buffer PSRAM), esp_camera_init, PID, loop'ta fb_get → orta piksel (120*320+160) → fb_return.
+- hazal: "> kimliğini (PID) okuyor. — anlamadım bu kısmı" → Açıklama: buradaki PID = Product ID (sensörün fabrikada yazılmış ürün numarası; GC2145=0x2145, OV2640=0x26), Adım 5'teki PID kontrolcüsüyle ilgisi yok. Kütüphane bu numarayla hangi kamera olduğunu anlayıp ayarları seçiyor.
+- hazal: "yani biz şu anda saniye başı kare kare görüntüyü kameracadan sccb ile alıp uart ile pcye yolluyoruz ama daha ekranda görmüyoruz mu" → Düzeltme: görüntü DVP (8 paralel hat) ile gelir, SCCB sadece ayar; PC'ye kare değil sadece özet satırı (boyut, orta piksel) UART ile gidiyor. Ekranda görmek Adım 7'de Wi-Fi ile.
+- hazal: "o zaman şu anda kamere bir resmi görüyor bunun piksellerini büyüklüğünü makinenin anlayabileceği birkaç satırda yazıp bunu esp32deki rame dvp ile yolluyor ... bundan sonraki adımda bu satır satır bilgiyi resme bşlgisayrda mı çeviricez" → Düzeltme: kamera tam ham resmi (153600 bayt) DVP ile PSRAM'e verir; özet satırını ESP32'deki kod yazar. Adım 7'de JPEG'e çevirmeyi ESP32 yapar, Wi-Fi ile gönderir, tarayıcı doğrudan gösterir.
+- hazal: "o zaman şu andaki özet olayı sadece test içinde biz normalde uart ile özet değil wifi ile jpeg göndericez jpeg de sadece wifi ile gönderilebiliyor ondan wifi kullanıyoruz" → Özet sadece test, doğru. Ama JPEG UART ile de gider (~15 KB, 115200'de ~1,5 sn/kare); Wi-Fi hız + kablosuzluk + tarayıcı için. Son sistemde görüntü PC'ye gitmez: FOMO ESP32 içinde çalışır, STM32'ye UART ile sadece 12 baytlık koordinat paketi gider. Wi-Fi görüntüsü kontrol ve eğitim fotoğrafı toplamak için.
+- hazal: "he o zman wifi ile resim gönderme oalyı sadece ben kendi pcmde göreyim diye normalde sistem bunu kullanamyacak" → Evet: Wi-Fi görüntüsü geliştirme aracı (fotoğraf toplama, model sonucunu kutuyla görme); son sistemde kapatılabilir.
+
+### 6 Ara 16:10 — Adım 7: dosya açma ve ağ sorunu
+- Sorun: File>Open'da "Desktop\gimbal\esp32cam_web\esp32cam_web.ino Yol yok" → göreli yol yazılmıştı; tam yol C:\Users\User\Desktop\gimbal\esp32cam_web\esp32cam_web.ino ile çözüldü.
+- hazal: "şu an ortak ağdayım ve bağlanmka için tarayıcı açma gibi adımlar istiyor kendi ağıma girmem laım mı bunu kullanırken" → Captive portal'lı ortak ağa ESP32 giremez, ayrıca bu ağlar cihazların birbirini görmesini engeller. Çözüm: telefon hotspot'u (2.4 GHz; iPhone'da "Uyumluluğu En Üst Düzeye Çıkar"), ESP32 ve bilgisayar aynı hotspot'a bağlanır.
+- hazal: "benim telefonumda 500 mb kalmış yeter mi buna" → Yeter: ESP32↔PC görüntü trafiği hotspot'un yerel ağında kalır, mobil veri harcamaz. Bilgisayarın kendi internet kullanımı harcar; Windows'ta hotspot bağlantısı "Tarifeli bağlantı" yapılacak.
+- hazal: "Şu an kendi internetimi bilgisayara bağlayamıyorum gözükmğyor" → Hotspot laptopta görünmüyor. Öneriler: Wi-Fi listesi yenile, iPhone'da cihaz adını basitleştir / Uyumluluk, Android'de 2.4 GHz bant + gizli değil; olmazsa USB tethering (ESP32 hotspot'a Wi-Fi ile bağlanır).
+- hazal: "Bağlanıyor diye sonu gelmiyo" → Laptop iPhone hotspot'u "HAZAL KONDAKÇI"da "Ağ gereksinimleri denetleniyor"da takılıyor. Uyumluluğu En Üst Düzeye Çıkar kapalıydı, adda Ç var. Çözüm önerisi: uyumluluğu aç, telefon adını "gimbal" yap, gerekirse eski ağı unut.
+- 16:35 Laptop hotspot'a bağlandı ("Geldi int"; eski kayıt unutulup yeniden bağlanınca). esp32cam_web derlendi (FTDI takılı değilken), 16:43 yüklendi: 1109136 bayt (720376 sıkıştırılmış), 65.5 sn, hash doğrulandı. adim11-01-web-yukleme.png
+- 16:45 Sorun 14: Serial Monitor: "Kamera hazir" ama "HATA: Wi-Fi'a baglanamadi" (20 sn). Olası nedenler: koddaki ağ adı telefondakiyle birebir değil (harf/Ç), ya da iPhone "Uyumluluğu En Üst Düzeye Çıkar" kapalı (5 GHz). Koda teşhis eklendi: bağlanmadan önce görülen ağları listeler (<-- BU işareti) ve hata durum kodunu yazar (1=ağ yok, 4=şifre). Yeniden yükleme bekleniyor.
+- hazal: "İsmi değiştiremedim" / "Tekrar deneyim mi" → Ağ adı "HAZAL KONDAKÇI" kaldı; Uyumluluğu En Üst Düzeye Çıkar artık AÇIK (ilk denemede kapalıydı, muhtemel neden). Koda ek: Türkçe harfleri yok sayan karşılaştırma (sadeceAscii) ile taramadaki ağ adını birebir kullanma. Yeniden yükleme bekleniyor.
+- 17:00 IO0 köprüsü takılıyken RST → "waiting for download" (hazal: "niye böyle duruyo") → köprü çıkarılıp RST ile çözüldü.
+- 17:02 ✅ Sorun 14 çözüldü: ESP32 "HAZAL KONDAKÇI" hotspot'una bağlandı (IP 172.20.10.2). Asıl neden: iPhone "Uyumluluğu En Üst Düzeye Çıkar" kapalıydı (5 GHz). Tarama listesinde hotspot görünmedi (iPhone hotspot'u gizli/talep üzerine yayınlıyor) ama bağlantı oldu. adim11-02-wifi-baglandi.png
+- 17:05 ✅ İLK CANLI GÖRÜNTÜ tarayıcıda (adim11-04-ilk-canli-goruntu.png). Görüntü pembe-beyaz ve bulanık: yakın nesne / lens filmi / renk sırası kontrol ediliyor.
+- hazal: "görüntü net geliyor sace biraz yavaş" → Beklenen: GC2145'te JPEG yazılımla (frame2jpg) yapılıyor + hotspot gecikmesi. Son sistemde JPEG/Wi-Fi yok, FOMO küçük kareye bellekte bakar → etkilemez. Opsiyon: kalite düşür / 160x120. Renk ve yön kontrolü soruldu.
+- hazal: "serial port da okey" → Akış 2.1–4.3 kare/sn (adim11-05-akis-hizi.png). Renk/yön kontrolü bekleniyor.
+- hazal: "adım 7de ne yaptığımızı detaylıca açıkla tarayıcıya bağlanma olayını da açıkla" → Anlatıldı: 2.4/5 GHz, captive portal + istemci izolasyonu, yerel ağ/IP/DHCP (telefon 172.20.10.1, ESP32 172.20.10.2), port 80, HTTP GET /, HTML, /stream MJPEG (multipart/x-mixed-replace), http vs https uyarısı; kod parça parça (STA modu, setSleep, tarama, sadeceAscii, server.on yönlendirmeleri, frame2jpg kalite 80/70, free(jpg) bellek sızıntısı, fps ölçümü), hız sınırının frame2jpg'den gelmesi.
+- 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.mp4 (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
+
+### 6 Ara 17:16 — Adım 8 başlangıcı: veri toplama
+- hazal: "devam et" (Adım 7 tamam kabul edildi).
+- Adım 8 planı anlatıldı: Edge Impulse + FOMO; 60–100 fotoğraf → kutu etiketleme → eğitim → ESP32'ye gömme. Hedef seçimi soruldu (öneri: renkli top/küçük oyuncak). hazal'dan Edge Impulse hesabı açması istendi. Sonraki: Wi-Fi sayfasına "Kaydet" butonu.
+- Karar: hedef = "Renkli top veya küçük oyuncak".
+- esp32cam_web.ino'ya /kayit sayfası eklendi: /foto'yu JS ile sürekli çeker (WebServer tek iş yapar, akış açıkken /foto cevaplanamaz), "Kaydet" butonu / boşluk tuşu → hedef_001.jpg... İndirilenler'e. Deneme: 5 fotoğraf.
+- Sorun 15: hazal: "veri topla diyince sol üstteki sekme dönüyor sadece hiçbir şey olmadı veri toplaya basınca biraz yavaşlıyor görüntü o da var" → /kayit ERR_CONNECTION_TIMED_OUT. Neden: WebServer tek iş yapar; ana sayfadaki MJPEG akışı (akis() döngüsü) sunucuyu kilitliyor, sekme değişince client.connected() hemen false olmuyor. Çözüm: "/" artık kayıt sayfası (polling /foto, kilitlemez), eski akış /eski'de; akis() içinde client.write eksik yazınca döngüden çıkılıyor. Yeniden yükleme bekleniyor.
+- ✅ 17:46 Sorun 15 çözüldü: yeni kodla "/" = Veri toplama sayfası; Kaydet ile hedef_001..013.jpg (8–13 KB) İndirilenler'e indi (adim12-01-kaydet-calisiyor.png). Deneme fotoğrafları (gerçek hedef değil) eğitimde kullanılmayacak. Gerçek veri toplama evde, topla yapılacak.

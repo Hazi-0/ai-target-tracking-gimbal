@@ -1,6 +1,6 @@
 # Yapay Zekâ Destekli Hedef Tespit ve Takip Gimbalı
 
-> 🚧 **Geliştirme devam ediyor.** STM32 kontrol yazılımı ve servo testleri çalışıyor, ESP32-CAM tarafına geçildi.
+> 🚧 **Geliştirme devam ediyor.** STM32 kontrol yazılımı ve servo testleri çalışıyor, ESP32-CAM kamerası çalışıyor ve Wi-Fi üzerinden görüntü veriyor; sırada yapay zekâ için veri toplama var.
 > Kurulumdan bugüne her adım, karşılaşılan hatalar ve çözümleri fotoğraflarıyla birlikte **[Adımlar](adimlar/README.md)** sayfasında.
 
 Kameranın gördüğü hedefi yapay zekâ ile bulan ve iki eksenli bir gimbal ile hedefi görüntünün ortasında tutmaya çalışan küçük bir sistem. Fikir, İHA'lardaki elektro-optik gimballerin çok küçük ve basit bir versiyonunu sıfırdan kurmak.
@@ -54,6 +54,7 @@ Sistemi bilerek iki karta böldüm: biri sadece görüntüyle, diğeri sadece ko
 firmware/
   stm32-control/gimbal_1/      → STM32CubeIDE projesi (FreeRTOS, PID, servo, UART)
   esp32cam-vision/esp32cam_test/ → ESP32-CAM ilk kamera testi (Arduino)
+  esp32cam-vision/esp32cam_web/  → Wi-Fi canlı görüntü + veri toplama aracı
 ground-station/
   tools/send_packets.py        → PC'den sahte hedef paketi gönderen test betiği
 docs/
@@ -68,11 +69,11 @@ adimlar/
 - [x] STM32: CubeMX kurulumu, FreeRTOS iskeleti, TIM3 PWM, USART1/2
 - [x] UART paket protokolü (preamble + CRC) ve PC'den test
 - [x] PID döngüsü (servosuz, PC paketleriyle doğrulandı)
-- [ ] Hedef görüntülerini toplama ve etiketleme
+- [ ] Hedef görüntülerini toplama ve etiketleme *(veri toplama aracı hazır: Wi-Fi sayfası + Kaydet butonu)*
 - [ ] Edge Impulse ile FOMO modelini eğitme
 - [x] Servoları harici 5V ile sürme (pan/tilt süpürme testleri)
 - [ ] Pan-tilt montajı *(pan tamam; tilt servo gövdesinin sabitlenmesi kaldı)*
-- [ ] ESP32-CAM'i çalıştırma *(devam ediyor: Arduino IDE kuruldu, kart bağlantısı kuruldu, ilk yükleme denemeleri)*
+- [x] ESP32-CAM'i çalıştırma (kod yükleme, ilk görüntü, Wi-Fi üzerinden canlı görüntü)
 - [ ] Modeli ESP32-CAM'e gömme
 - [ ] İki kartı UART ile birleştirme
 - [ ] PID ayarı ve kararlı takip

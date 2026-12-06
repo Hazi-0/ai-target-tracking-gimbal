@@ -13,3 +13,11 @@ Kameradan görüntü alıp Edge Impulse ile eğitilmiş FOMO modeliyle hedefi bu
 PSRAM'i kontrol eder, kamerayı başlatır (GC2145 sensör donanımsal JPEG yapmadığı için RGB565, 320×240), sensör kimliğini yazar ve saniyede bir kare alıp Serial Monitor'e (115200) bilgi basar.
 
 Not: Kartın kamerası RHYX M21-45 (GC2145), yaygın OV2640 değil.
+
+[`esp32cam_web/`](esp32cam_web): Wi-Fi üzerinden görüntü ve veri toplama aracı.
+ESP32-CAM, Wi-Fi'a istasyon olarak bağlanır ve 80. portta bir web sunucusu açar:
+- `/`: veri toplama sayfası. Görüntü sürekli yenilenir, **Kaydet** butonu (ya da boşluk tuşu) o anki kareyi `hedef_001.jpg`, `hedef_002.jpg`... olarak indirir.
+- `/foto`: tek JPEG. `/stream`: MJPEG canlı akış. `/eski`: canlı akış sayfası.
+
+GC2145 donanımsal JPEG yapmadığı için kareler `frame2jpg` ile yazılımla JPEG'e çevriliyor (2–4 kare/sn).
+Kullanmadan önce kodun başındaki `WIFI_ADI` ve `WIFI_SIFRE` satırlarını doldurun. Ağ **2.4 GHz** olmalı (iPhone hotspot'unda "Uyumluluğu En Üst Düzeye Çıkar" açık olmalı).
