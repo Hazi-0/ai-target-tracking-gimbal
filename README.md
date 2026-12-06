@@ -1,6 +1,7 @@
 # Yapay Zekâ Destekli Hedef Tespit ve Takip Gimbalı
 
-> 🚧 **Geliştirme devam ediyor.** Bu repo şu an projenin iskeleti; kodlar adım adım eklenecek.
+> 🚧 **Geliştirme devam ediyor.** STM32 kontrol yazılımı ve servo testleri çalışıyor, ESP32-CAM tarafına geçildi.
+> Her adım, karşılaşılan sorunlar ve çözümleri fotoğraf/videolarıyla birlikte [geliştirme günlüğünde](docs/devlog.md) anlatılıyor.
 
 Kameranın gördüğü hedefi yapay zekâ ile bulan ve iki eksenli bir gimbal ile hedefi görüntünün ortasında tutmaya çalışan küçük bir sistem. Fikir, İHA'lardaki elektro-optik gimballerin çok küçük ve basit bir versiyonunu sıfırdan kurmak.
 
@@ -31,9 +32,9 @@ Sistemi bilerek iki karta böldüm: biri sadece görüntüyle, diğeri sadece ko
 | Parça | Görev |
 |---|---|
 | STM32 NUCLEO-F401RE | Kontrol kartı (FreeRTOS, PID, PWM) |
-| ESP32-CAM | Görüntü alma ve nesne tespiti |
+| ESP32-CAM (RHYX M21-45 / GC2145 kamera) | Görüntü alma ve nesne tespiti |
 | 2 × MG90S servo + pan-tilt kit | 2 eksenli gimbal |
-| FTDI USB-TTL | ESP32-CAM programlama |
+| ESP32-CAM-MB (CH340) / USB-TTL | ESP32-CAM programlama |
 | MPU6050 *(opsiyonel)* | Platform hareketini telafi etmek için IMU |
 | 5V 2A harici besleme | Servolar ve ESP32-CAM |
 
@@ -51,20 +52,27 @@ Sistemi bilerek iki karta böldüm: biri sadece görüntüyle, diğeri sadece ko
 
 ```
 firmware/
-  stm32-control/     → STM32CubeIDE projesi (FreeRTOS, PID, servo, UART)
-  esp32cam-vision/   → ESP32-CAM tarafı (kamera + Edge Impulse modeli)
-ground-station/      → Python yer istasyonu
-docs/                → protokol tanımı, şemalar, ölçümler
+  stm32-control/gimbal_1/      → STM32CubeIDE projesi (FreeRTOS, PID, servo, UART)
+  esp32cam-vision/esp32cam_test/ → ESP32-CAM ilk kamera testi (Arduino)
+ground-station/
+  tools/send_packets.py        → PC'den sahte hedef paketi gönderen test betiği
+docs/
+  protocol.md                  → UART paket protokolü
+  devlog.md                    → geliştirme günlüğü (adımlar, sorunlar, çözümler)
+  images/                      → adım adım fotoğraflar, ekran görüntüleri ve videolar
 ```
 
 ## Yol haritası
 
-- [ ] STM32: CubeMX kurulumu, FreeRTOS iskeleti, TIM3 PWM, USART1/2
-- [ ] UART paket protokolü (preamble + CRC) ve PC'den test
+- [x] STM32: CubeMX kurulumu, FreeRTOS iskeleti, TIM3 PWM, USART1/2
+- [x] UART paket protokolü (preamble + CRC) ve PC'den test
+- [x] PID döngüsü (servosuz, PC paketleriyle doğrulandı)
 - [ ] Hedef görüntülerini toplama ve etiketleme
 - [ ] Edge Impulse ile FOMO modelini eğitme
-- [ ] Pan-tilt montajı ve servo sürme
-- [ ] ESP32-CAM'i çalıştırma ve modeli gömme
+- [x] Servoları harici 5V ile sürme (pan/tilt süpürme testleri)
+- [ ] Pan-tilt montajı *(pan tamam; tilt servo gövdesinin sabitlenmesi kaldı)*
+- [ ] ESP32-CAM'i çalıştırma *(devam ediyor: Arduino IDE kuruldu, kart bağlantısı kuruldu, ilk yükleme denemeleri)*
+- [ ] Modeli ESP32-CAM'e gömme
 - [ ] İki kartı UART ile birleştirme
 - [ ] PID ayarı ve kararlı takip
 - [ ] Python yer istasyonu
