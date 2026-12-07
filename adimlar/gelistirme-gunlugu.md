@@ -303,13 +303,13 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 
 ### Adım 3b — Pan süpürme testi (SERVO_TEST_MODE 2) — 3 Ara 2026
 - Kod: freertos.c'de `SERVO_TEST_MODE 2`, pan servo 1.5 sn arayla 1500 → 1000 → 1500 → 2000 µs dolaşıyor, tilt 1500'de sabit.
-- hazal servoyu elinde tutup videoya çekti: `adim3b-12-pan-supurme.MOV`, kareler: `adim3b-13-pan-supurme-kareler.jpg`.
+- hazal servoyu elinde tutup videoya çekti: `adim3b-12-pan-supurme.gif`, kareler: `adim3b-13-pan-supurme-kareler.jpg`.
 - Sonuç: kol ortadan bir yana, ortaya, diğer yana gidiyor; iki yöndeki açı gözle yaklaşık eşit. Pan servo, PWM sinyali ve harici 5V devresi doğru çalışıyor.
 - Sırada: tilt servoyu D11'e bağlayıp `SERVO_TEST_MODE 3` ile aynı testi yapmak.
 
 ### Adım 3b — Tilt servo bağlantısı ve süpürme testi (SERVO_TEST_MODE 3) — 3 Ara 2026
 - Tilt servo bağlandı: kahverengi → − rayı, kırmızı → + rayı, turuncu → D11 (PA7). Kod mod 3'e çevrildi ve Build → Run yapıldı.
-- hazal iki servoyu elinde tutup videoya çekti: `adim3b-14-tilt-supurme.MOV`, kareler: `adim3b-15-tilt-supurme-kareler.jpg`.
+- hazal iki servoyu elinde tutup videoya çekti: `adim3b-14-tilt-supurme.gif`, kareler: `adim3b-15-tilt-supurme-kareler.jpg`.
 - Sonuç: bir servo (tilt) orta → yan → orta → diğer yan dolaşıyor, diğeri (pan) 1500 µs'de sabit duruyor. İki servo aynı 5V hattından birlikte çalışıyor, Nucleo resetlenmedi (LED'ler yanık kaldı).
 - Sırada: pan-tilt kit montajı (iki servo 1500 µs ortadayken kollar takılacak).
 
@@ -389,7 +389,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - Değerlendirme: kol braketin içinde, iki vida dışarıdan metalden kola girmiş → doğru bağlantı. Vida yönü tek başına sorun değil; sorun ancak içeri taşan vida ucu dönen servo gövdesine/çerçeveye sürtünürse olur. Pan/tilt karışması mekanik hasar yaratmaz: sadece hangi servonun hangi hareketi yaptığı değişir, D11/D12 turuncu kabloları yer değiştirilerek düzeltilir. U braket menteşesini gevşetmek sıkışmayı gidermek için doğru adım.
 - hazal (01:38): "Şu an elimle çevirince böyle oluyor" — 28 sn video, elle çerçeveyi çeviriyor. Kareler: menteşe gevşetildikten sonra tilt çerçevesi pivot etrafında dönebiliyor.
 - Uyarı: servoyu elle çevirmek (özellikle güç varken) dişlileri zorlar/kırabilir; test elle değil, mod 4 koduyla ve dokunmadan yapılmalı.
-- ✅ Montajlı test (mod 4) başarılı (5 Ara, 01:41): `adim3b-30-mod4-test.MOV`, kareler `adim3b-31-mod4-test-kareler.jpg`. hazal alttaki pan servoyu elinde tuttu; karelerde önce bütün çerçeve pan ekseni etrafında dönüyor, sonra iç U braket menteşe etrafında eğiliyor. Sorun 9'un çözümü: menteşe somunu gevşetildi + servolar elle zorlanmadı, hareket kod ile yaptırıldı.
+- ✅ Montajlı test (mod 4) başarılı (5 Ara, 01:41): `adim3b-30-mod4-test.gif`, kareler `adim3b-31-mod4-test-kareler.jpg`. hazal alttaki pan servoyu elinde tuttu; karelerde önce bütün çerçeve pan ekseni etrafında dönüyor, sonra iç U braket menteşe etrafında eğiliyor. Sorun 9'un çözümü: menteşe somunu gevşetildi + servolar elle zorlanmadı, hareket kod ile yaptırıldı.
 
 #### Sorun 10: Tilt servo braketi döndürmek yerine kendi gövdesi dönüyor (5 Ara, 01:46)
 - hazal: "Dıştaki pan servo gayet iyi dönüyor ama içteki tilt U braketleri döndürmek yerine kendisi dönüyor". Önceki "3b bitti" değerlendirmesi erkendi; karelerden tilt'in gövdesinin serbest olduğu fark edilmemişti.
@@ -510,7 +510,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - hazal: "görüntü net geliyor sace biraz yavaş" → Beklenen: GC2145'te JPEG yazılımla (frame2jpg) yapılıyor + hotspot gecikmesi. Son sistemde JPEG/Wi-Fi yok, FOMO küçük kareye bellekte bakar → etkilemez. Opsiyon: kalite düşür / 160x120. Renk ve yön kontrolü soruldu.
 - hazal: "serial port da okey" → Akış 2.1–4.3 kare/sn (adim11-05-akis-hizi.png). Renk/yön kontrolü bekleniyor.
 - hazal: "adım 7de ne yaptığımızı detaylıca açıkla tarayıcıya bağlanma olayını da açıkla" → Anlatıldı: 2.4/5 GHz, captive portal + istemci izolasyonu, yerel ağ/IP/DHCP (telefon 172.20.10.1, ESP32 172.20.10.2), port 80, HTTP GET /, HTML, /stream MJPEG (multipart/x-mixed-replace), http vs https uyarısı; kod parça parça (STA modu, setSleep, tarama, sadeceAscii, server.on yönlendirmeleri, frame2jpg kalite 80/70, free(jpg) bellek sızıntısı, fps ölçümü), hız sınırının frame2jpg'den gelmesi.
-- 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.mp4 (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
+- 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.gif (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
 
 ### 6 Ara 17:16 — Adım 8 başlangıcı: veri toplama
 - hazal: "devam et" (Adım 7 tamam kabul edildi).

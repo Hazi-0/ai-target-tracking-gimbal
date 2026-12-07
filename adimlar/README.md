@@ -132,8 +132,7 @@ Projeyi IDE'den açınca `.ioc` dosyası ve `Core/`, `Drivers/` klasörleri olma
 
 Sonuç: Proje derlendi, karta yüklendi, LED yanıp sönüyor ve CCR değerleri doğru değişiyor.
 
-![Nucleo üzerinde yanıp sönen LD2](adim3a-led-kanit.jpeg)
-
+<img src="adim3a-led-kanit.jpeg" alt="Nucleo üzerinde yanıp sönen LD2" width="420">
 ---
 
 ## 4. STM32'nin UART'tan paket alması
@@ -215,8 +214,7 @@ Bazı kablolar raylar yerine ortadaki harfli/numaralı deliklere takılmıştı.
 - *Sebep:* Breadboard'da aynı numaralı satırın a–e delikleri içeriden birbirine bağlı. Yani a30 ve b30 aynı nokta. + ve − buraya takılırsa doğrudan **kısa devre** olur. Ortadaki delikler raylarla da bağlı değil.
 - *Çözüm:* Güç vermeden fark edildi. Bütün güç kabloları ortadan çıkarılıp doğrudan raylara takıldı. *Ders:* İki farklı sinyal asla aynı numaralı satırın a–e deliklerine takılmaz.
 
-![Kablo hazırlığı](adim3b-02-kablo-duzeltildi.jpeg)
-
+<img src="adim3b-02-kablo-duzeltildi.jpeg" alt="Kablo hazırlığı" width="420">
 | | |
 |---|---|
 | ![Güç rayı](adim3b-03-breadboard-guc.jpeg) | ![Düzeltilmiş bağlantı](adim3b-08-duzeltilmis.jpeg) |
@@ -234,13 +232,13 @@ Bazı kablolar raylar yerine ortadaki harfli/numaralı deliklere takılmıştı.
 
 **Sonuçlar:**
 - Mod 1: Pan servo ortaya gelip durdu. Isınma, koku ya da vızıltı yok.
-- Mod 2: Pan kolu iki yana yaklaşık eşit açıyla gidip geliyor. [Video](adim3b-12-pan-supurme.MOV)
-- Mod 3: Tilt süpürüyor, pan 1500'de sabit. İki servo aynı 5V'tan çalışırken Nucleo resetlenmedi. [Video](adim3b-14-tilt-supurme.MOV)
+- Mod 2: Pan kolu iki yana yaklaşık eşit açıyla gidip geliyor.
+- Mod 3: Tilt süpürüyor, pan 1500'de sabit. İki servo aynı 5V'tan çalışırken Nucleo resetlenmedi.
 
-![Servo kolu](adim3b-11-servo-kol.jpeg)
-
-| Pan süpürme (kareler) | Tilt süpürme (kareler) |
+<img src="adim3b-11-servo-kol.jpeg" alt="Servo kolu" width="420">
+| Pan süpürme (mod 2) | Tilt süpürme (mod 3) |
 |---|---|
+| <img src="adim3b-12-pan-supurme.gif" alt="Pan süpürme videosu" width="300"> | <img src="adim3b-14-tilt-supurme.gif" alt="Tilt süpürme videosu" width="300"> |
 | ![Pan](adim3b-13-pan-supurme-kareler.jpg) | ![Tilt](adim3b-15-tilt-supurme-kareler.jpg) |
 
 ---
@@ -269,14 +267,15 @@ Bazı kablolar raylar yerine ortadaki harfli/numaralı deliklere takılmıştı.
 | ![Tilt servo ve çerçeve](adim3b-18-tilt-servo-ve-cerceve.jpeg) Tilt servo ve çerçeve | ![Monte edilmiş kit](adim3b-26-pan-tilt-monte.jpeg) Monte edilmiş kit |
 | ![Nucleo pinleri](adim3b-23-nucleo-pinler.jpeg) Nucleo: D11, D12, GND | ![Breadboard güç](adim3b-24-breadboard-guc.jpeg) Breadboard güç rayları |
 
-![Genel düzen](adim3b-25-genel-duzen.jpeg)
-
+<img src="adim3b-25-genel-duzen.jpeg" alt="Genel düzen" width="420">
 **Hata 10: Montajlı hâlde servolar hareket etmedi, vızıldadı.**
 - *Sebep:* Menteşe cıvatası çok sıkıydı. Servo çerçeveyi döndüremeyip zorlanıyordu.
 - *Çözüm:* Menteşe somununu gevşettim. Servoları elle çevirmedim, hareketi kodla yaptırdım. Servoyu elle çevirmek dişlileri zorlar.
-- Mod 4 ile montajlı test başarılı: Önce bütün çerçeve pan ekseninde dönüyor, sonra iç U braket menteşe etrafında eğiliyor. [Video](adim3b-30-mod4-test.MOV)
+- Mod 4 ile montajlı test başarılı: Önce bütün çerçeve pan ekseninde dönüyor, sonra iç U braket menteşe etrafında eğiliyor.
 
-![Mod 4 montajlı test](adim3b-31-mod4-test-kareler.jpg)
+| Mod 4 montajlı test (video) | Mod 4 montajlı test (kareler) |
+|---|---|
+| <img src="adim3b-30-mod4-test.gif" alt="Mod 4 montajlı test videosu" width="300"> | ![Mod 4 montajlı test](adim3b-31-mod4-test-kareler.jpg) |
 
 **Açık iş: Tilt servonun gövdesi sabit değil.**
 Tilt hareketinde braketi döndürmek yerine servonun kendi gövdesi dönüyor. Çünkü sadece kolu bağlı, gövdesi hiçbir yere sabitlenmemiş.
@@ -302,8 +301,7 @@ Tilt hareketinde braketi döndürmek yerine servonun kendi gövdesi dönüyor. �
 |---|---|
 | ![ESP32-CAM, FTDI, kamera](adim6b-01-esp32cam-ftdi-kamera.jpeg) ESP32-CAM, FT232RL, kamera | ![Pin yazılı yüz](adim6b-02-esp32cam-kamera-yuzu.jpeg) Pin yazılarının olduğu yüz |
 
-![Kamera takıldı](adim6b-03-kamera-takildi.jpeg)
-
+<img src="adim6b-03-kamera-takildi.jpeg" alt="Kamera takıldı" width="420">
 ### 8c. FT232RL ↔ ESP32-CAM bağlantısı
 - FT232RL jumper'ı **3.3V**'ta (ESP32 pinleri 5V'a dayanıklı değil).
 - FTDI **TX → U0R**, FTDI **RX → U0T** (çapraz), **GND → GND**.
@@ -318,8 +316,7 @@ Tilt hareketinde braketi döndürmek yerine servonun kendi gövdesi dönüyor. �
 | ![Nucleo GND işaretli](adim6b-04-nucleo-baglanti-isaretli.png) Nucleo GND pinleri | ![Bağlantı şeması](adim6b-05-ftdi-esp32cam-baglanti.png) FT232RL ↔ ESP32-CAM şeması |
 | ![Kablolama](adim6b-06-kablolama-1.jpeg) Kablolama | ![FTDI tarafı](adim6b-07-kablolama-ftdi.jpeg) FT232RL tarafı |
 
-![ESP32-CAM tarafı](adim6b-08-kablolama-esp32.jpeg)
-
+<img src="adim6b-08-kablolama-esp32.jpeg" alt="ESP32-CAM tarafı" width="420">
 ---
 
 ## 9. ESP32-CAM'e ilk kod yükleme denemeleri
@@ -379,8 +376,7 @@ FTDI tarafında: kahverengi **en sağdaki GND**'de, yeşil **TX**, mavi **RX**, 
 |---|---|
 | ![Sade breadboard](adim9-02-sade-breadboard.jpeg) Sadece adaptör, kondansatör ve ESP32 gücü kaldı | ![Sade kablolama](adim9-03-sade-kablolama.jpeg) Sade kablolama |
 
-![FTDI bağlantısı](adim9-04-sade-kablolama.jpeg)
-
+<img src="adim9-04-sade-kablolama.jpeg" alt="FTDI bağlantısı" width="420">
 **Yükleme sırası** (bunu her yüklemede uyguluyorum):
 1. Kodu FTDI takılı değilken **✓ (Verify)** ile derle. *Sorduğum soru:* "compile giderken ftdi esp32 bağlı olcak mı" → Hayır. Derleme sadece bilgisayarda yapılan bir çeviri, karta hiçbir şey gönderilmiyor.
 2. **IO0–GND köprüsünü** tak.
@@ -558,7 +554,9 @@ iPhone hotspot'u kendini sürekli duyurmadığı için tarama listesinde çıkma
 |---|---|
 | ![İlk canlı görüntü](adim11-04-ilk-canli-goruntu.png) Tarayıcıda ilk canlı görüntü | ![Akış hızı](adim11-05-akis-hizi.png) Akış hızı: 2–4 kare/sn |
 
-Canlı görüntü ekran kaydı: [adim11-06-canli-goruntu.mp4](adim11-06-canli-goruntu.mp4)
+Canlı görüntü ekran kaydı:
+
+<img src="adim11-06-canli-goruntu.gif" alt="Tarayıcıda ESP32-CAM canlı görüntüsü" width="480">
 
 ---
 
