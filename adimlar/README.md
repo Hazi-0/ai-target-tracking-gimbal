@@ -15,9 +15,12 @@ Daha ayrıntılı, saat saat tutulmuş ham notlar: [gelistirme-gunlugu.md](gelis
 6. [Servoları harici 5V ile çalıştırma](#6-servoları-harici-5v-ile-çalıştırma)
 7. [Pan-tilt kitinin montajı](#7-pan-tilt-kitinin-montajı)
 8. [ESP32-CAM: ortam ve bağlantı](#8-esp32-cam-ortam-ve-bağlantı)
-9. [ESP32-CAM'e ilk kod yükleme denemeleri](#9-esp32-came-ilk-kod-yükleme-denemeleri)
-10. [Şu anki durum ve sıradakiler](#10-şu-anki-durum-ve-sıradakiler)
-11. [Hata özet tablosu](#11-hata-özet-tablosu)
+9. [ESP32-CAM'e ilk kod yükleme](#9-esp32-came-ilk-kod-yükleme-denemeleri)
+10. [ESP32-CAM ilk görüntü testi](#10-esp32-cam-ilk-görüntü-testi)
+11. [Görüntüyü tarayıcıda canlı görmek (Wi-Fi)](#11-görüntüyü-tarayıcıda-canlı-görmek-wi-fi)
+12. [Veri toplama aracı](#12-veri-toplama-aracı-fomo-eğitimine-hazırlık)
+13. [Şu anki durum ve sıradakiler](#13-şu-anki-durum-ve-sıradakiler)
+14. [Hata özet tablosu](#14-hata-özet-tablosu)
 
 ---
 
@@ -345,16 +348,255 @@ Kontrol ettiklerim: pin sırası doğru, ESP32-CAM elektrik alıyor (RST'ye bas�
 Bu denemede bootloader, bölümleme tablosu ve boot_app0 yazılıp doğrulandı. Asıl program yazılırken bağlantı koptu.
 - *Muhtemel sebep:* Flash'a yazma kartın en çok akım çektiği an. Telefon şarj aleti + breadboard + ince jumper'larla gerilim anlık düştü ya da bir kablo oynadı.
 
-**Hata 13: FT232RL aşırı ısınıp bozuldu.**
-Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı değilken bile, USB'ye takıldığı anda ısınmaya devam etti. Yani FTDI içten hasar gördü ve kullanım dışı kaldı.
+**Hata 13: FT232RL aşırı ısındı (bozuldu sandım).**
+Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı değilken bile, USB'ye takıldığı anda ısınmaya devam etti. O gece kartın içten hasar gördüğünü düşünüp bıraktım.
 - *Muhtemel sebep:* GND kablosu breadboard'a taşınırken bir an **+ rayına (5V)** değdi ya da yanlış sütuna girdi.
-- *Ders:* Kablo taşırken **her şeyin fişi çekili** olmalı ve kablonun girdiği sütun (kırmızı + / mavi −) mutlaka kontrol edilmeli. Bunun için bir **multimetre** şart.
+- *Ertesi gün yaptığım test (loopback):* FTDI'ın **TX ile RX pinini birbirine bağlayıp** Docklight'tan yazı gönderdim. Kart sağlamsa gönderdiği her şeyi kendi kendine geri okur. "aaaaaaaaaaaaaa" üç kez gönderildi, üçü de 8–17 ms içinde aynen geri geldi. Yani USB tarafı ve TX/RX hattı **çalışıyor**. Testin ortasında bir kez "General I/O error" çıktı ama o, kabloyu benim çekmemden kaynaklanıyordu.
+- *Sonuç:* FTDI ısınıyor ama çalışıyor. Bu yüzden onu **gözetim altında, kısa süreli** kullanmaya karar verdim: kod yüklemeden önce derlemeyi FTDI takılı değilken yapıyorum, yükleme biter bitmez FTDI'ı çıkarıyorum.
+- *Ders:* Kablo taşırken **her şeyin fişi çekili** olmalı ve kablonun girdiği sütun (kırmızı + / mavi −) mutlaka kontrol edilmeli. Bunun için bir **multimetre** alınacak.
 
-**Bundan sonraki çözüm:** Kablolu bağlantıdaki riskleri ortadan kaldırmak için **ESP32-CAM-MB** (CH340C'li USB programlama alt kartı) kullanılacak. ESP32-CAM bu kartın üstüne oturuyor, tek bir USB kablosuyla hem besleniyor hem programlanıyor. Üstündeki IO0 düğmesi köprüye de gerek bırakmıyor. Ayrıca bir multimetre alınacak.
+![FTDI loopback testi](adim9-01-ftdi-loopback.png)
+
+**Yedek planlar (gerekmedi ama hazırdı):**
+- Nucleo'nun ST-Link sanal COM portunu USB-seri çevirici olarak kullanmak: F401'i RESET'te tutup (CN6 RESET → GND) ESP32'nin U0T'sini D1'e, U0R'sini D0'a bağlamak.
+- **ESP32-CAM-MB** (CH340C'li USB programlama alt kartı): ESP32-CAM bu kartın üstüne oturuyor, tek bir USB kablosuyla hem besleniyor hem programlanıyor. Üstündeki IO0 düğmesi köprüye de gerek bırakmıyor.
+
+### 9b. Sadeleştirilmiş bağlantıyla başarılı yükleme
+
+%7'de kopma ve ısınma, breadboard'da çok fazla şey bağlıyken olmuştu (servolar, Nucleo, adaptör, ESP32 hepsi aynı raylarda). Bu yüzden **servo ve Nucleo bağlantılarını tamamen söktüm**. Breadboard'da sadece kod yükleme için gerekenleri bıraktım:
+- Şarj adaptöründen gelen **+ / −** (5V)
+- **470 µF / 16V** kondansatör. 16V'luk kondansatör 5V için uygun, çünkü gerilim değeri kullanılan gerilimden yüksek olmalı. Adaptör QC3.0 destekliyor ama 9/12V'a çıkması için telefonla "konuşması" gerekiyor. Kesik kablonun veri telleri bağlı olmadığından çıkış hep 5V kalıyor.
+- ESP32-CAM'in **5V/GND**'si (sarı/siyah)
+- FTDI'ın **GND**'si (kahverengi, − rayında)
+
+FTDI tarafında: kahverengi **en sağdaki GND**'de, yeşil **TX**, mavi **RX**, jumper **3.3V**'ta. DTR, VCC ve CTS boş.
+
+*Sorduğum soru:* "rx u0r tx u0r di mi" → Hayır, kablolar **çapraz** bağlanır. FTDI **TX → U0R**, FTDI **RX → U0T**. Bir cihazın "ağzı" (TX), diğerinin "kulağına" (RX) gider.
+
+*Sorduğum soru:* "En sağdaki gnd mi en soldaki gnd mi kullanmalıyım" → FTDI'ın alt sırasında en sağdaki pin GND (sıra: DTR, RX, TX, VCC, CTS, GND).
+
+| | |
+|---|---|
+| ![Sade breadboard](adim9-02-sade-breadboard.jpeg) Sadece adaptör, kondansatör ve ESP32 gücü kaldı | ![Sade kablolama](adim9-03-sade-kablolama.jpeg) Sade kablolama |
+
+![FTDI bağlantısı](adim9-04-sade-kablolama.jpeg)
+
+**Yükleme sırası** (bunu her yüklemede uyguluyorum):
+1. Kodu FTDI takılı değilken **✓ (Verify)** ile derle. *Sorduğum soru:* "compile giderken ftdi esp32 bağlı olcak mı" → Hayır. Derleme sadece bilgisayarda yapılan bir çeviri, karta hiçbir şey gönderilmiyor.
+2. **IO0–GND köprüsünü** tak.
+3. Adaptörü prize, sonra FTDI'ı bilgisayara tak. Port: **COM6**.
+4. ESP32'de **RST'ye bir kez** bas, hemen **Upload**'a bas. "Connected" yazınca hiçbir şeye dokunma.
+5. "Hard resetting via RTS pin" yazınca köprüyü çıkar ve **RST**'ye bas. Kod çalışmaya başlar.
+
+*Sorduğum soru:* "aradaki mor kabloyu esp 32 ve ttl bağlıyken çekebilir miyim" → Evet. ESP32, IO0 pinine sadece açılış anında bakıyor. Çalışırken çekmek zarar vermez.
+
+**Sonuç:**
+```
+Writing at 0x000711b0 [==============================] 100.0% 228271/228271 bytes...
+Wrote 397744 bytes (228271 compressed) at 0x00010000 in 20.8 seconds (152.7 kbit/s).
+Hash of data verified.
+Hard resetting via RTS pin...
+```
+"Hash of data verified", yazılan verinin bir parmak iziyle (hash) kontrol edildiğini ve eksiksiz olduğunu gösteriyor. Önceki %7 kopmasının asıl nedeni muhtemelen kalabalık bağlantı ve kablo oynamasıydı.
+
+![Yükleme başarılı](adim9-05-yukleme-basarili.png)
 
 ---
 
-## 10. Şu anki durum ve sıradakiler
+## 10. ESP32-CAM ilk görüntü testi
+
+IO0 köprüsünü çıkarıp RST'ye bastım ve Serial Monitor'ü **115200**'de açtım:
+```
+Kare 6: 320x240, 153600 bayt, orta piksel=0x7AB5
+Kare 7: 320x240, 153600 bayt, orta piksel=0x9AB5
+Kare 8: 320x240, 153600 bayt, orta piksel=0x9AB5
+Kare 9: 320x240, 153600 bayt, orta piksel=0x7AB5
+Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
+```
+- **320x240:** Her kare 320 piksel genişliğinde, 240 piksel yüksekliğinde.
+- **153600 bayt = 320 × 240 × 2:** Her piksel 2 bayt (**RGB565**: 5 bit kırmızı, 6 bit yeşil, 5 bit mavi). Gözümüz yeşile daha duyarlı olduğu için yeşile bir bit fazla veriliyor.
+- **Orta piksel değeri değişiyor:** Sensör gerçekten ışık görüyor.
+- Başlangıç satırları ("test basladi", "Sensor PID") görünmedi, çünkü Serial Monitor'ü açmam o satırlardan sonraya denk geldi. Kareler geldiğine göre kamera başarıyla başlatılmıştı.
+
+![İlk kareler](adim10-01-ilk-kareler.png)
+
+### Bu adımı anlamak için sorduğum sorular
+
+**"6. adımda ESP32'yi bağlarken ne yaptık, hangi protokolü kullandık?"**
+- **FTDI**, bilgisayarın USB dilini ESP32'nin anladığı **UART** diline çeviren bir tercüman. Windows'ta bu yüzden **COM6** olarak görünüyor.
+- **UART** (seri haberleşme) iki veri kablosu kullanır: **TX** (gönder) ve **RX** (al). Saat kablosu yoktur, iki taraf önceden hızda anlaşır (**115200 baud** = saniyede 115200 bit). Her bayt 1 başlangıç biti, 8 veri biti ve 1 bitiş bitiyle gider. ESP32'nin pinleri 3.3V olduğu için jumper 3.3V'ta. "1" ve "0" GND'ye göre ölçüldüğü için **ortak GND** şart. Hata 12'nin sebebi de buydu.
+- **Neden güç breadboard'dan?** ESP32, Wi-Fi açıkken 300 mA'den fazla akım çekebilir. FTDI'ın 3.3V çıkışı bunu karşılayamaz. **470 µF kondansatör** ani akım çekişlerinde gerilimin düşmesini engelleyen küçük bir depo.
+- **Bootloader:** ESP32'nin içinde fabrikadan gelen, silinemeyen küçük bir program. Her açılışta IO0 pinine bakar. IO0 GND'ye bağlıysa "indirme modu"na geçer ve UART'tan yeni program bekler. Boştaysa hafızadaki programı çalıştırır.
+- **Upload'da olanlar:** Kod makine diline çevriliyor (**derleme**). **esptool** programı bootloader ile bağlantı kuruyor ve hafızaya sırasıyla ikinci aşama bootloader'ı (0x1000), bölüm tablosunu (0x8000) ve uygulamayı (0x10000) sıkıştırarak yazıyor. Son olarak hash ile doğruluyor.
+
+**Kodda aslında 3 protokol çalışıyor:**
+| Protokol | Nerede | Ne taşıyor |
+|---|---|---|
+| UART | ESP32 ↔ bilgisayar | Serial Monitor yazıları |
+| SCCB (I2C benzeri) | ESP32 ↔ kamera ayar hattı | Ayarlar ("320x240 çek") ve sensör kimliği |
+| DVP (paralel) | Kamera → ESP32 | Görüntünün kendisi, 8 kablodan aynı anda 1 bayt |
+
+Kameranın pinleri: D0–D7 (veri), **XCLK** (ESP32'nin kameraya verdiği 20 MHz saat), **PCLK** ("bu bayt geçerli"), **VSYNC** ("yeni kare"), **HREF** ("satır geliyor"), **SIOD/SIOC** (SCCB), **PWDN** (uyut/uyandır).
+
+**"Kimliğini (PID) okuyor kısmını anlamadım."**
+Buradaki PID, Adım 5'teki **PID kontrolcüsü değil**. **Product ID**, yani sensörün fabrikada belleğine yazılmış ürün numarası. GC2145 için 0x2145, OV2640 için 0x26. Kütüphane bu numarayı SCCB'den okuyup hangi kamera olduğunu anlıyor ve ona uygun ayarları yüklüyor. İkisinin sadece kısaltması aynı.
+
+**"Yani görüntüyü kameradan SCCB ile alıp UART ile PC'ye yolluyoruz ama ekranda görmüyoruz mu?"**
+İki düzeltme:
+1. Görüntü SCCB ile değil, **DVP** ile geliyor. SCCB sadece ayar hattı.
+2. PC'ye görüntünün kendisi gitmiyor. Kamera resmin **tamamını** (153600 bayt) ESP32'nin belleğine (**PSRAM**) veriyor. **ESP32'deki kodumuz** bu resme bakıp sadece bir özet satırı (boyut, orta piksel) yazıyor ve UART ile gönderiyor.
+
+**"Bu özet sadece test mi? JPEG sadece Wi-Fi ile mi gönderilebiliyor?"**
+Özet sadece bir test. JPEG UART ile de gönderilebilir ama yavaş olur: bir kare yaklaşık 15 KB ve 115200 baud'da yaklaşık 1,5 saniye sürer. Wi-Fi'ı hız, kablosuzluk ve tarayıcının JPEG'i kendiliğinden göstermesi için seçtik.
+
+**Önemli:** Projenin son halinde görüntü bilgisayara **gitmeyecek**. Yapay zekâ modeli (FOMO) ESP32'nin içinde çalışacak. STM32'ye UART ile sadece hedefin koordinatlarını taşıyan **12 baytlık** protokol paketi gidecek. Wi-Fi görüntüsü sadece benim kontrol etmem ve eğitim fotoğrafı toplamam için bir araç.
+
+**Kod:** [esp32cam_test.ino](../firmware/esp32cam-vision/esp32cam_test/esp32cam_test.ino)
+
+---
+
+## 11. Görüntüyü tarayıcıda canlı görmek (Wi-Fi)
+
+**Amaç:** Kameranın gördüğünü bilgisayarda canlı izlemek.
+**Yol:** Kamera →(DVP)→ ESP32 → JPEG'e sıkıştırma →(Wi-Fi)→ telefon hotspot'u →(Wi-Fi)→ bilgisayar → tarayıcı.
+
+**Neden Wi-Fi?** Bir kareyi UART'tan göndermek ham haliyle 13 saniye sürerdi ve FTDI ısınıyordu. Wi-Fi'da kod bir kez yüklendikten sonra FTDI'a gerek kalmıyor, ESP32 gücünü breadboard'dan alıyor.
+
+**Kod:** [esp32cam_web.ino](../firmware/esp32cam-vision/esp32cam_web/esp32cam_web.ino). Wi-Fi adı ve şifresi kodun en üstüne yazılıyor. Depodaki sürümde bu satırlar boş bırakıldı.
+
+### 11a. Kod ne yapıyor?
+
+| Kütüphane | Görev |
+|---|---|
+| `esp_camera.h` | Kamera sürücüsü |
+| `img_converters.h` | `frame2jpg`: RGB565 kareyi yazılımla JPEG'e çevirir (GC2145 kendisi JPEG yapamıyor) |
+| `WiFi.h` | Wi-Fi'a bağlanma |
+| `WebServer.h` | 80. portta çalışan HTTP sunucusu |
+
+**setup():**
+1. Kamera başlatılıyor (ayarlar Adım 10'daki gibi). Tek fark `CAMERA_GRAB_LATEST`: her zaman en yeni kare alınıyor, böylece canlı görüntüde gecikme azalıyor.
+2. `WiFi.mode(WIFI_STA)`: ESP32 kendi ağını kurmuyor, var olan bir ağa katılıyor (**istasyon modu**).
+3. `WiFi.setSleep(false)`: Wi-Fi'ın enerji tasarrufu için uyuması engelleniyor, yoksa görüntü takılıyor.
+4. Ağ taraması ve Türkçe harf önlemi (Hata 14'ten sonra eklendi).
+5. `WiFi.begin()` ile bağlanılıyor. 20 saniyede bağlanamazsa hata ve durum kodu yazılıyor.
+6. Telefonun verdiği **IP adresi** yazdırılıyor.
+7. `server.on(...)` ile hangi adreste hangi fonksiyonun çalışacağı belirleniyor:
+
+| Adres | Ne yapıyor |
+|---|---|
+| `/` | Veri toplama sayfası (Hata 15'ten sonra ana sayfa oldu) |
+| `/foto` | Tek bir JPEG |
+| `/stream` | Canlı MJPEG akışı |
+| `/eski` | İlk yazdığım canlı akış sayfası |
+
+**loop():** `server.handleClient()` gelen isteklere bakıyor.
+
+**tekFoto():** Kare al → `frame2jpg(fb, 80, ...)` ile JPEG yap (80 = kalite) → kare belleğini geri ver → JPEG'i gönder → `free(jpg)`. Belleği serbest bırakmazsak birkaç dakikada dolar ve ESP32 çöker.
+
+**akis():** Önce `multipart/x-mixed-replace; boundary=kare` başlığını gönderiyor. Anlamı: "Sana çok sayıda resim göndereceğim, her yenisi öncekinin yerine geçsin." Sonra tarayıcı bağlı kaldığı sürece kare al → JPEG (kalite 70) → gönder döngüsü dönüyor. Her 20 karede bir hızı Serial Monitor'e yazıyor.
+
+### 11b. Ağa bağlanma ve karşılaştığım sorunlar
+
+**Sorun: Dosya açılamadı ("Yol yok").** File → Open'a sadece `Desktop\gimbal\...` yazmıştım. *Çözüm:* Tam yolu yazmak: `C:\Users\User\Desktop\gimbal\esp32cam_web\esp32cam_web.ino`.
+
+**Sorun: Bulunduğum yerdeki ortak ağ kullanılamadı.**
+*Sorduğum soru:* "şu an ortak ağdayım ve bağlanmak için tarayıcı açma gibi adımlar istiyor, kendi ağıma girmem lazım mı?"
+- Bağlandıktan sonra tarayıcıda giriş sayfası açan ağlara **captive portal** deniyor. ESP32'nin tarayıcısı olmadığı için bu sayfayı geçemez.
+- Ortak ağlar güvenlik için cihazların birbirini görmesini de engelliyor (**istemci izolasyonu**). ESP32 bağlansa bile bilgisayar ona ulaşamazdı.
+- *Çözüm:* Telefonun **hotspot'u**. ESP32 ve bilgisayar aynı hotspot'a bağlanıyor.
+
+*Sorduğum soru:* "Telefonumda 500 MB kalmış, yeter mi?" → Yeter. ESP32 ile bilgisayar arasındaki görüntü trafiği hotspot'un yerel ağında kalıyor, mobil veri harcamıyor. Veriyi sadece bilgisayarın kendi internet kullanımı harcıyor. Windows'ta bu bağlantıyı **"Tarifeli bağlantı"** yaparak büyük güncellemeleri durdurdum.
+
+**Sorun: Bilgisayar hotspot'a bağlanamadı ("Bağlanıyor... Ağ gereksinimleri denetleniyor" ekranında takıldı).** Hotspot'un adında Türkçe "Ç" harfi vardı ve "Uyumluluğu En Üst Düzeye Çıkar" ayarı kapalıydı. Eski kaydı unutup yeniden bağlanınca bilgisayar internete bağlandı.
+
+**Hata 14: ESP32 Wi-Fi'a bağlanamadı.**
+```
+Kamera hazir
+Wi-Fi'a baglaniyor........................................
+HATA: Wi-Fi'a baglanamadi. Ag adi/sifre dogru mu? Ag 2.4 GHz mi?
+```
+- *Sebep:* ESP32 sadece **2.4 GHz** Wi-Fi'ı görebiliyor. iPhone hotspot'u normalde 5 GHz'de yayın yapıyor ve **"Uyumluluğu En Üst Düzeye Çıkar"** ayarı kapalıydı.
+- *Teşhis için koda eklenenler:*
+  - Bağlanmadan önce görülen bütün ağların listesi (aranan ağın yanına `<-- BU` yazılıyor) ve hata durumunda **durum kodu** (1 = ağ bulunamadı, 4 = şifre reddedildi).
+  - Telefonun adını değiştiremedim, ağ adında "Ç" kaldı. Telefon bu harfi koddakinden farklı baytlarla yazıyor olabilir diye, Türkçe harfleri yok sayarak karşılaştıran bir `sadeceAscii()` fonksiyonu eklendi.
+- *Çözüm:* Telefonda Uyumluluk ayarını **açmak**. Sonuç:
+```
+Ag taraniyor...
+  1) [FiberHGW_AI1192_2.4GHz]  sinyal -73 dBm  kanal 8
+  ...
+Aranan ag adi: [HAZAL KONDAKÇI] (15 bayt)
+Wi-Fi'a baglaniyor......
+Baglandi!
+Tarayiciya bunu yaz:  http://172.20.10.2
+```
+iPhone hotspot'u kendini sürekli duyurmadığı için tarama listesinde çıkmadı, ama adını bilen cihaz bağlanabiliyor.
+
+**Küçük sorun: "waiting for download".** IO0 köprüsü hâlâ takılıyken RST'ye bastığımda ekranda `boot:0x3 (DOWNLOAD_BOOT ...) waiting for download` yazdı. Kart bootloader'da yeni kod bekliyordu. *Çözüm:* Yükleme bitince köprüyü çıkarıp RST'ye basmak.
+
+| | |
+|---|---|
+| ![Kod yükleme](adim11-01-web-yukleme.png) 1,1 MB'lık kod 65 saniyede yüklendi | ![Wi-Fi bağlandı](adim11-02-wifi-baglandi.png) Ağ taraması ve bağlantı |
+
+![IP adresi](adim11-03-baglandi-ip.png)
+
+### 11c. Tarayıcı ESP32'ye nasıl bağlanıyor?
+
+*Sorduğum soru:* "Adım 7'de ne yaptığımızı ve tarayıcıya bağlanma olayını detaylıca açıkla."
+- **Yerel ağ ve IP:** Hotspot'u açınca telefon küçük bir yerel ağ kurdu. Her cihaza bir **IP adresi** (kapı numarası) verdi: telefon 172.20.10.1, ESP32 **172.20.10.2**. Adresleri dağıtan sisteme **DHCP** deniyor.
+- **Port:** Bir cihazdaki farklı hizmetlerin kapı numarası. Web sayfaları standart olarak 80. porttan sunuluyor.
+- **HTTP:** Tarayıcıya `http://172.20.10.2` yazınca tarayıcı "GET /" isteği gönderiyor ("bana ana sayfayı ver"). ESP32'deki web sunucusu da bir **HTML** sayfası döndürüyor.
+- **MJPEG:** Sayfadaki resim `/stream` adresini istiyor. ESP32 bu isteğe tek bir resim göndermek yerine bağlantıyı açık tutup art arda JPEG gönderiyor. Tarayıcı her yeni JPEG'i öncekinin yerine koyduğu için görüntü video gibi akıyor.
+- **"Güvenli değil" uyarısı:** **https** (şifreli bağlantı) yerine **http** kullandığımız için çıkıyor. Kendi özel ağımızda bu bir sorun değil.
+
+**Sonuç:** Görüntü tarayıcıya geldi, net. Saniyede **2–4 kare**.
+
+*Sorduğum soru:* "Görüntü net geliyor, sadece biraz yavaş." → Bu beklenen bir durum. GC2145 JPEG yapamadığı için her kareyi işlemci yazılımla sıkıştırıyor ve en çok zaman burada gidiyor. JPEG'i kendisi yapabilen OV2640'ta bu hız 15–25 kare/sn olur. Bu yavaşlık takibi etkilemeyecek, çünkü son sistemde JPEG ve Wi-Fi yok: model küçük bir kareye (örneğin 96x96) doğrudan bellekte bakacak.
+
+*Sorduğum soru:* "Wi-Fi ile resim gönderme olayı sadece ben kendi PC'mde göreyim diye, normalde sistem bunu kullanmayacak?" → Evet. Bu bir geliştirme aracı: fotoğraf toplamak ve ileride modelin hedefi doğru bulup bulmadığını görmek için. Bitmiş sistemde Wi-Fi kapatılabilir.
+
+| | |
+|---|---|
+| ![İlk canlı görüntü](adim11-04-ilk-canli-goruntu.png) Tarayıcıda ilk canlı görüntü | ![Akış hızı](adim11-05-akis-hizi.png) Akış hızı: 2–4 kare/sn |
+
+Canlı görüntü ekran kaydı: [adim11-06-canli-goruntu.mp4](adim11-06-canli-goruntu.mp4)
+
+---
+
+## 12. Veri toplama aracı (FOMO eğitimine hazırlık)
+
+**Plan:** **Edge Impulse** üzerinde **FOMO** (Faster Objects, More Objects) modeli eğitmek. FOMO, ESP32 gibi küçük kartlarda bile çalışabilen, küçük ve hızlı bir nesne bulma modeli. Adımlar:
+1. Hedefin 80–100 fotoğrafını toplamak.
+2. Her fotoğrafta hedefin etrafına kutu çizmek (**etiketleme**).
+3. Edge Impulse'ta modeli eğitmek.
+4. Modeli ESP32'ye gömmek.
+
+**Hedef seçimi:** **Renkli top veya küçük oyuncak.** Arka plandan net ayrılan, tek renkli bir nesneyi model en kolay öğrenir. İnsan yüzü daha etkileyici bir demo olurdu ama daha çok fotoğraf gerektirir, ışık ve açı değişince de zorlanabilir.
+
+**Araç:** Web sayfasına bir **Kaydet** butonu eklendi. Butona ya da klavyedeki boşluk tuşuna basınca o anki kare `hedef_001.jpg`, `hedef_002.jpg` gibi isimlerle bilgisayarın **İndirilenler** klasörüne iniyor.
+
+**Hata 15: Kayıt sayfası açılmadı (ERR_CONNECTION_TIMED_OUT).**
+Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonunda "Bu siteye ulaşılamıyor" çıktı. Canlı görüntü de yavaşladı.
+- *Sebep:* ESP32'deki web sunucusu **aynı anda tek bir iş yapabiliyor**. Ana sayfadaki canlı akış (`akis()` döngüsü) sunucuyu sürekli meşgul ettiği için yeni isteğe cevap verilemedi. Sekme değişince de ESP32, tarayıcının gittiğini hemen fark etmedi ve akışı göndermeye devam etti.
+- *Çözüm:*
+  - Ana sayfa (`/`) artık doğrudan **kayıt sayfası**. Bu sayfa sürekli açık bir akış kullanmıyor, JavaScript ile `/foto`'yu tekrar tekrar istiyor. Böylece her istek kısa sürüyor ve sunucu kilitlenmiyor.
+  - Akış döngüsü artık veri gönderilemediği anda (`client.write` eksik yazınca) duruyor.
+- *Ders:* Bu kodlarda dosyayı Arduino'da kapatıp yeniden açmak gerekiyor, yoksa dışarıdan yapılan değişiklik görünmüyor.
+
+**Sonuç:** Kaydet ile 13 deneme fotoğrafı (her biri 8–13 KB) İndirilenler'e indi. Bu fotoğraflar sadece aracı denemek içindi, gerçek hedef değildi. **Eğitimde kullanılmayacak.**
+
+![Kaydet çalışıyor](adim12-01-kaydet-calisiyor.png)
+
+**Gerçek veri toplama için plan:**
+- 80–100 fotoğraf. Yakın (30 cm), orta (60 cm) ve uzak (1–1,5 m) mesafelerden.
+- Top resmin ortasında, köşelerinde ve kenarlarında olacak.
+- Farklı arka planlar (masa, duvar, yer) ve farklı ışıklar (gündüz, lamba).
+- Kamera sabit, top hareketli. Bulanık çıkmaması için top dururken çekilecek.
+- Ayrıca içinde top olmayan 10–15 "boş sahne" fotoğrafı.
+- Lens sabit odaklı, 30 cm'den yakın nesneler bulanık çıkıyor.
+
+---
+
+## 13. Şu anki durum ve sıradakiler
 
 | Adım | Durum |
 |---|---|
@@ -366,9 +608,11 @@ Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı deği
 | Servoları harici 5V ile sürme | ✅ |
 | Pan-tilt montajı | 🟡 Pan tamam, tilt gövdesi sabitlenecek |
 | ESP32-CAM ortam + bağlantı | ✅ |
-| ESP32-CAM'e kod yükleme | 🟡 Kart tanındı, yükleme ESP32-CAM-MB ile tamamlanacak |
-| İlk görüntü | ⏳ |
-| Veri toplama ve etiketleme | ⏳ |
+| ESP32-CAM'e kod yükleme | ✅ |
+| İlk görüntü | ✅ |
+| Görüntüyü tarayıcıda görmek (Wi-Fi) | ✅ |
+| Veri toplama aracı | ✅ |
+| Hedef fotoğraflarını toplama ve etiketleme | ⏳ Sıradaki |
 | Edge Impulse FOMO eğitimi | ⏳ |
 | Modeli ESP32-CAM'e gömme | ⏳ |
 | ESP32-CAM → STM32 UART paketi | ⏳ |
@@ -381,7 +625,7 @@ Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı deği
 
 ---
 
-## 11. Hata özet tablosu
+## 14. Hata özet tablosu
 
 | # | Hata | Sebep | Çözüm |
 |---|---|---|---|
@@ -399,5 +643,10 @@ Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı deği
 | 11 | FTDI COM portu yok | Sadece şarj eden kablo | Veri kablosu |
 | 12 | Yükleme 0xFF hatası | Uçtaki "GND" pini bağlantısız | FTDI GND'yi − raya taşıma |
 | 12b | 0x65 hatası | Bağlantı sonrası ikinci RST | RST'ye tek basma |
-| 12c | %7'de kopma | Anlık gerilim düşmesi / kablo oynaması | ESP32-CAM-MB ile yükleme |
-| 13 | FTDI bozuldu | Taşınan kablonun 5V'a değmesi | Fişler çekiliyken çalışma, multimetre |
+| 12c | %7'de kopma | Kalabalık bağlantı / kablo oynaması | Servoları ve Nucleo'yu sökerek sade bağlantı |
+| 13 | FTDI aşırı ısındı | Taşınan kablonun 5V'a değmesi (muhtemel) | Loopback testiyle sağlam olduğu görüldü; gözetimli, kısa kullanım |
+| 14 | ESP32 Wi-Fi'a bağlanamadı | iPhone hotspot'u 5 GHz'de ("Uyumluluk" kapalı) | Uyumluluk açık + ağ taraması + Türkçe harf önlemi |
+| 15 | Kayıt sayfası zaman aşımı | Canlı akış tek işli web sunucusunu kilitledi | Ana sayfa = tek tek fotoğraf isteyen kayıt sayfası |
+| — | Dosya "Yol yok" | Göreli yol yazıldı | Tam yol |
+| — | Ortak ağa bağlanılamadı | Captive portal + istemci izolasyonu | Telefon hotspot'u |
+| — | "waiting for download" | IO0 köprüsü takılıyken RST | Köprüyü çıkarıp RST |
