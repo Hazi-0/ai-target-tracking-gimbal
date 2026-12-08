@@ -22,8 +22,10 @@ Daha ayrıntılı, saat saat tutulmuş ham notlar: [gelistirme-gunlugu.md](gelis
 13. [Gerçek veri toplama ve veri setini temizleme](#13-gerçek-veri-toplama-ve-veri-setini-temizleme)
 14. [Etiketleme: klasik görüntü işlemeyle cevap anahtarı + elle kontrol](#14-etiketleme-klasik-görüntü-işlemeyle-cevap-anahtarı--elle-kontrol)
 15. [Edge Impulse ve FOMO: eğitime hazırlık](#15-edge-impulse-ve-fomo-eğitime-hazırlık)
-16. [Şu anki durum ve sıradakiler](#16-şu-anki-durum-ve-sıradakiler)
-17. [Hata özet tablosu](#17-hata-özet-tablosu)
+16. [Eğitim sonuçları (ilk eğitim)](#16-eğitim-sonuçları-ilk-eğitim)
+17. [Modeli ESP32-CAM'e gömme ve canlı test](#17-modeli-esp32-came-gömme-ve-canlı-test)
+18. [Şu anki durum ve sıradakiler](#18-şu-anki-durum-ve-sıradakiler)
+19. [Hata özet tablosu](#19-hata-özet-tablosu)
 
 ---
 
@@ -427,10 +429,6 @@ Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
 > | SCCB (I2C benzeri) | ESP32 ↔ kamera | Ayarlar ve sensör kimliği |
 > | DVP (8 bit paralel) | Kamera → ESP32 | Görüntünün kendisi |
 
-> ℹ️ **Bilgi kutusu: Sensör PID'i.** Buradaki PID, Adım 5'teki PID kontrolcüsü değil. **Product ID**, yani sensörün ürün numarası (GC2145 için 0x2145). Kütüphane bunu SCCB'den okuyup kameraya uygun ayarları seçiyor.
-
-> ℹ️ **Bilgi kutusu: Görüntü nereye gidiyor?** Kamera karenin tamamını ESP32'nin belleğine (**PSRAM**) veriyor. Bilgisayara UART'tan sadece kısa bir özet satırı gidiyor. Bir JPEG kareyi UART'tan göndermek ~1,5 saniye sürerdi, bu yüzden görüntüyü görmek için Wi-Fi kullandık.
-
 **Önemli:** Projenin son halinde görüntü bilgisayara **gitmeyecek**. Yapay zekâ modeli (FOMO) ESP32'nin içinde çalışacak. STM32'ye UART ile sadece hedefin koordinatlarını taşıyan **12 baytlık** protokol paketi gidecek. Wi-Fi görüntüsü sadece benim kontrol etmem ve eğitim fotoğrafı toplamam için bir araç.
 
 **Kod:** [esp32cam_test.ino](../firmware/esp32cam-vision/esp32cam_test/esp32cam_test.ino)
@@ -485,8 +483,6 @@ Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
 - Bağlandıktan sonra tarayıcıda giriş sayfası açan ağlara **captive portal** deniyor. ESP32'nin tarayıcısı olmadığı için bu sayfayı geçemez.
 - Ortak ağlar güvenlik için cihazların birbirini görmesini de engelliyor (**istemci izolasyonu**). ESP32 bağlansa bile bilgisayar ona ulaşamazdı.
 - *Çözüm:* Telefonun **hotspot'u**. ESP32 ve bilgisayar aynı hotspot'a bağlanıyor.
-
-> ℹ️ **Bilgi kutusu: Hotspot mobil veri harcar mı?** ESP32 ile bilgisayar arasındaki görüntü trafiği hotspot'un yerel ağında kalıyor, mobil veri harcamıyor. Bilgisayarın kendi internet kullanımı harcıyor. Bunun için Windows'ta bağlantı **"Tarifeli bağlantı"** yapıldı.
 
 **Sorun: Bilgisayar hotspot'a bağlanamadı ("Bağlanıyor... Ağ gereksinimleri denetleniyor" ekranında takıldı).** Hotspot'un adında Türkçe "Ç" harfi vardı ve "Uyumluluğu En Üst Düzeye Çıkar" ayarı kapalıydı. Eski kaydı unutup yeniden bağlanınca bilgisayar internete bağlandı.
 
@@ -716,7 +712,92 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 ---
 
-## 16. Şu anki durum ve sıradakiler
+## 16. Eğitim sonuçları (ilk eğitim)
+
+**Ayarlar:** FOMO MobileNetV2 0.35, 96x96 RGB, 60 tur (epoch), learning rate 0.001, int8 quantization.
+
+**Eğitim kaybı:** Kayıp (loss) ilk 10 turda hızla düştü, sonra ~0,1 civarında sabitlendi. Eğitim ve doğrulama eğrileri birbirine yakın kaldı. Bu, modelin ezberlemediğini (aşırı öğrenme olmadığını) gösteriyor.
+
+<img src="adim16-02-kayip-grafigi.png" alt="Eğitim ve doğrulama kaybı" width="640">
+
+**Doğrulama sonucu (int8):** F1 **%91,7**. Arka plan hücrelerinin %100'ü, top hücrelerinin %88'i doğru bulundu.
+
+<img src="adim16-01-confusion-matrix.png" alt="Confusion matrix" width="420">
+
+**Test sonucu (34 fotoğraf, model eğitimde bunları hiç görmedi):**
+
+| Model | Doğru | Başarı |
+|---|---|---|
+| int8 (ESP32'ye gidecek) | 32 / 34 | %94,1 (F1 0,97) |
+| float32 | 34 / 34 | %100 |
+
+<img src="adim16-03-test-sonuclari.jpg" alt="Test fotoğraflarında model sonuçları" width="800">
+
+*Yeşil kutu = etiket, kırmızı nokta = modelin bulduğu merkez ve güven değeri, kırmızı çerçeve = hatalı sonuç.*
+
+**Edge Impulse Model testing örnekleri:** Üst satırda etiket kutusu, alt satırda 96x96 görüntüde modelin bulduğu nokta ve güven değeri var.
+
+<img src="adim16-04-model-testing-ornekler.jpg" alt="Model testing örnekleri" width="800">
+
+> ℹ️ **Bilgi kutusu: Neden kutu değil de nokta?** FOMO topun etrafına kutu çizmiyor, **merkezini** buluyor. 96x96 görüntüyü 12x12 hücreye bölüp her hücre için "top merkezi burada mı?" olasılığını hesaplıyor. Çember eşiği geçen hücrelerin merkezi, yanındaki sayı da güven değeri. Gimbal için zaten sadece merkez gerekiyor.
+
+**Çıkarım 1: FOMO kutunun kenarlarına bakmıyor, sadece kutunun merkezini kullanıyor. Biz hedef takibi yaptığımız için bize sadece merkez önemli.** Servolar, topun merkezini görüntünün merkezine getirmeye çalışacak.
+
+**Çıkarım 2: Işıkta beyazlaşan topta modelin güveni düşüyor (hedef_072: 0,78, hedef_065: hiç bulunamadı). Bu yüzden kameranın pozlamasını düşürmek önemli.**
+
+**Hata 17: int8 modelin test hataları.**
+- **hedef_065:** Top beyaza kaymış, model bulamadı. Etiketlemedeki sorunla (Hata 16) aynı sebep.
+- **hedef_024:** Topu doğru buldu, ama parmakta ikinci bir yanlış tespit yaptı (güven 0,70).
+- *Sebep:* int8'e çevirirken küçük bir doğruluk kaybı oluyor. float32 modelde bu iki hata yok.
+- *Plan:* Kamerada pozlamayı düşürmek ve gerekirse beyazlaşan top / el içeren fotoğraf eklemek. ESP32'de güven eşiğini ayarlamak (ör. 0,7 üstünü kabul etmek).
+
+**Hız tahmini:** ESP-EYE'da int8 model kare başına **~979 ms**. Takip için yavaş, ileride iyileştirilecek (daha küçük giriş, ayar).
+
+---
+
+## 17. Modeli ESP32-CAM'e gömme ve canlı test
+
+**Ne yaptım:** Edge Impulse'tan modeli **Arduino kütüphanesi** (int8) olarak indirdim ve ESP32-CAM'de çalıştıran kodu yazdım: [`esp32cam_fomo.ino`](../firmware/esp32cam-vision/esp32cam_fomo/esp32cam_fomo.ino). Kamera karesi eğitimdeki gibi "squash" ile 96x96'ya küçültülüyor, model çalışıyor, sonuç Serial Monitor'e yazılıyor. esp32 core 4.0.0 ile ilk denemede derlendi (478 KB, %15).
+
+<img src="adim17-01-yukleme-basarili.png" alt="FOMO kodunun yüklenmesi" width="640">
+
+**İlk çalışma:** Model ESP32'de kare başına **~790 ms** sürüyor (Edge Impulse tahmini 979 ms idi). Kamerada top yokken "YOK" yazıyor.
+
+<img src="adim17-02-ilk-canli-tahmin.png" alt="Serial Monitor'de ilk canlı tahmin" width="800">
+
+**Tarayıcıda canlı tahmin:** Top kameranın önündeyken de çoğunlukla "YOK" çıktı. Sorunu görmek için modeli Wi-Fi koduyla birleştirdim: [`esp32cam_fomo_web.ino`](../firmware/esp32cam-vision/esp32cam_fomo_web/esp32cam_fomo_web.ino). Solda kamera karesi ve modelin bulduğu merkez, sağda modele giren 96x96 görüntü var.
+
+<img src="adim17-03-tarayici-top-gorulmuyor.png" alt="Tarayıcıda canlı tahmin: top görülmüyor" width="640">
+
+> ℹ️ **Bilgi kutusu: Sorun kodda mı, modelde mi?** Aynı int8 modeli bilgisayarda, tarayıcıdaki 96x96 görüntüyle çalıştırdım: güven **0,17** (eşik 0,5). Eğitim fotoğraflarında aynı model 0,76–1,00 veriyor. Yani ESP32 kodu doğru, sorun modelin bu sahneyi tanımaması.
+
+**Canlı test (kırmızı kazak önünde, 2x hızlı):**
+
+<img src="adim17-04-canli-test-kirmizi-kazak.gif" alt="Canlı test: kırmızı kazak önünde" width="560">
+
+**Canlı test (farklı zeminler, 4x hızlı):**
+
+<img src="adim17-05-canli-test-farkli-zeminler.gif" alt="Canlı test: farklı zeminler" width="640">
+
+**Hata 18: Model yeni ışıkta ve yeni arka planda topu bulamıyor.**
+- Top hareketsizken bile sonuç "YOK" ile "TOP 0,50–0,90" arasında gidip geliyor. Bej zeminde daha iyi (0,9+), kırmızı kazak önünde çoğunlukla "YOK".
+- **Çıkarım 3: Model eğitimde topun rengine çok bağlı kaldı. Top gündüz nane yeşili RGB≈(209, 233, 223), akşam lambasında sarı-yeşil RGB≈(219, 231, 162) görünüyor, bu yüzden tanıyamıyor → farklı ışıklarda ek veri toplanacak.**
+- **Çıkarım 4: Kırmızı, farklı renkli ve karışık arka planlı veri eksik → bu arka planlarla veri eklenecek.**
+- *Çözüm (sıradaki):* Tarayıcı sayfasındaki **Kaydet** ile farklı ışık ve zeminlerde yeni fotoğraf toplayıp modeli yeniden eğitmek.
+
+**Hata 19: Hızlı hareket eden top takip edilemiyor.**
+- **Çıkarım 5: ESP32'de model ~0,8 sn/kare (saniyede ~1 kare) → hızlı harekette top takip edilemiyor → daha küçük FOMO (0.1) denenecek.** Top yavaş hareket edince sorun olmadan yakalanıyor.
+- Tarayıcıdaki görüntü bunun üstüne JPEG sıkıştırma ve Wi-Fi yüzünden daha da yavaş. Son sistemde görüntü gönderilmeyecek, sadece merkez STM32'ye gidecek.
+
+**Kamerayı pan-tilt'e takma:** Yeni veriyi son sistemin bakış açısıyla toplamak için ESP32-CAM'i elde tutmak yerine brakete taktım. Kit içindeki küçük siyah tutucu tilt servonun gövdesine geçirildi, kamera da tutucunun düz ayağına (mercek dışarı) bantlandı. Böylece tilt servo dönünce kamera da yukarı aşağı eğilecek (servolu test henüz yapılmadı). Şimdilik bantla geçici; çift taraflı köpük bant ve kablo bağıyla sağlamlaştırılacak.
+
+<img src="adim17-06-kamera-montaj.jpg" alt="ESP32-CAM pan-tilt braketinde" width="420">
+
+> ℹ️ **Bilgi kutusu: Montajda dikkat.** Kit metal olduğu için kartın altındaki pinler brakete değmemeli (araya bant). Kablolar gevşek bırakılmalı. Kamera yönü veri toplanmadan önce sabitlenmeli, çünkü model o yönde görmeyi öğrenecek.
+
+---
+
+## 18. Şu anki durum ve sıradakiler
 
 | Adım | Durum |
 |---|---|
@@ -726,7 +807,7 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | UART'tan paket alma + CRC | ✅ |
 | PID döngüsü (servosuz) | ✅ |
 | Servoları harici 5V ile sürme | ✅ |
-| Pan-tilt montajı | 🟡 Pan tamam, tilt gövdesi sabitlenecek |
+| Pan-tilt montajı | 🟡 Kamera tilt servoya geçici olarak bantlandı, kalıcı sabitleme yapılacak |
 | ESP32-CAM ortam + bağlantı | ✅ |
 | ESP32-CAM'e kod yükleme | ✅ |
 | İlk görüntü | ✅ |
@@ -735,8 +816,10 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | Hedef fotoğraflarını toplama (167 fotoğraf) | ✅ |
 | Etiketleme (renk kuralı + elle kontrol, 21 düzeltme) | ✅ |
 | Edge Impulse projesi + impulse (96x96 RGB, FOMO) | ✅ |
-| Edge Impulse FOMO eğitimi | ⏳ Sıradaki |
-| Modeli ESP32-CAM'e gömme | ⏳ |
+| Edge Impulse FOMO eğitimi (test int8 %94,1) | ✅ İlk eğitim |
+| Modeli ESP32-CAM'e gömme (~0,8 sn/kare) | ✅ Çalışıyor, canlı testte hatalar var |
+| Farklı ışık ve arka planlarla ek veri + yeniden eğitim | ⏳ Sıradaki |
+| Hız iyileştirmesi (FOMO 0.1) ve pozlama ayarı | ⏳ |
 | ESP32-CAM → STM32 UART paketi | ⏳ |
 | İki kartı birleştirme | ⏳ |
 | Servolarla PID ayarı | ⏳ |
@@ -747,7 +830,7 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 ---
 
-## 17. Hata özet tablosu
+## 19. Hata özet tablosu
 
 | # | Hata | Sebep | Çözüm |
 |---|---|---|---|
@@ -774,3 +857,6 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | — | "waiting for download" | IO0 köprüsü takılıyken RST | Köprüyü çıkarıp RST |
 | — | Veri setinde dosya adı çakışması ve kopya | Turlar aynı adla başladı | Küçük görüntü karşılaştırmasıyla ayıklama, çıkarılanları silmeden taşıma |
 | 16 | Renk kuralı beyazlaşan topu bulamadı (21 hatalı kutu) | Aşırı ışıkta topun rengi kayboluyor, beyaz piksel renge bakarak ayırt edilemiyor | İki tur elle kontrol, toplam 21 kutunun elle düzeltilmesi; ileride kamera pozlamasını düşürme |
+| 17 | int8 model 2 test fotoğrafında hata yaptı | Beyazlaşan top + int8 dönüşümündeki küçük kayıp | Pozlama düşürme, veri ekleme, güven eşiği |
+| 18 | Canlı testte top yeni ışıkta/arka planda bulunamıyor | Model topun rengine bağlı kaldı; veri tek ışık ve az arka planla toplanmıştı | Farklı ışık ve arka planlarla ek veri + yeniden eğitim |
+| 19 | Hızlı hareket eden top kaçıyor | Model ~0,8 sn/kare (saniyede ~1 kare) | Daha küçük FOMO (0.1) denemesi, görüntü göndermeme |
