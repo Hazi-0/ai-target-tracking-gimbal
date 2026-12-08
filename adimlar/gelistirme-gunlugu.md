@@ -303,13 +303,13 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 
 ### Adım 3b — Pan süpürme testi (SERVO_TEST_MODE 2) — 3 Ara 2026
 - Kod: freertos.c'de `SERVO_TEST_MODE 2`, pan servo 1.5 sn arayla 1500 → 1000 → 1500 → 2000 µs dolaşıyor, tilt 1500'de sabit.
-- hazal servoyu elinde tutup videoya çekti: `adim3b-12-pan-supurme.MOV`, kareler: `adim3b-13-pan-supurme-kareler.jpg`.
+- hazal servoyu elinde tutup videoya çekti: `adim3b-12-pan-supurme.gif`, kareler: `adim3b-13-pan-supurme-kareler.jpg`.
 - Sonuç: kol ortadan bir yana, ortaya, diğer yana gidiyor; iki yöndeki açı gözle yaklaşık eşit. Pan servo, PWM sinyali ve harici 5V devresi doğru çalışıyor.
 - Sırada: tilt servoyu D11'e bağlayıp `SERVO_TEST_MODE 3` ile aynı testi yapmak.
 
 ### Adım 3b — Tilt servo bağlantısı ve süpürme testi (SERVO_TEST_MODE 3) — 3 Ara 2026
 - Tilt servo bağlandı: kahverengi → − rayı, kırmızı → + rayı, turuncu → D11 (PA7). Kod mod 3'e çevrildi ve Build → Run yapıldı.
-- hazal iki servoyu elinde tutup videoya çekti: `adim3b-14-tilt-supurme.MOV`, kareler: `adim3b-15-tilt-supurme-kareler.jpg`.
+- hazal iki servoyu elinde tutup videoya çekti: `adim3b-14-tilt-supurme.gif`, kareler: `adim3b-15-tilt-supurme-kareler.jpg`.
 - Sonuç: bir servo (tilt) orta → yan → orta → diğer yan dolaşıyor, diğeri (pan) 1500 µs'de sabit duruyor. İki servo aynı 5V hattından birlikte çalışıyor, Nucleo resetlenmedi (LED'ler yanık kaldı).
 - Sırada: pan-tilt kit montajı (iki servo 1500 µs ortadayken kollar takılacak).
 
@@ -389,7 +389,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - Değerlendirme: kol braketin içinde, iki vida dışarıdan metalden kola girmiş → doğru bağlantı. Vida yönü tek başına sorun değil; sorun ancak içeri taşan vida ucu dönen servo gövdesine/çerçeveye sürtünürse olur. Pan/tilt karışması mekanik hasar yaratmaz: sadece hangi servonun hangi hareketi yaptığı değişir, D11/D12 turuncu kabloları yer değiştirilerek düzeltilir. U braket menteşesini gevşetmek sıkışmayı gidermek için doğru adım.
 - hazal (01:38): "Şu an elimle çevirince böyle oluyor" — 28 sn video, elle çerçeveyi çeviriyor. Kareler: menteşe gevşetildikten sonra tilt çerçevesi pivot etrafında dönebiliyor.
 - Uyarı: servoyu elle çevirmek (özellikle güç varken) dişlileri zorlar/kırabilir; test elle değil, mod 4 koduyla ve dokunmadan yapılmalı.
-- ✅ Montajlı test (mod 4) başarılı (5 Ara, 01:41): `adim3b-30-mod4-test.MOV`, kareler `adim3b-31-mod4-test-kareler.jpg`. hazal alttaki pan servoyu elinde tuttu; karelerde önce bütün çerçeve pan ekseni etrafında dönüyor, sonra iç U braket menteşe etrafında eğiliyor. Sorun 9'un çözümü: menteşe somunu gevşetildi + servolar elle zorlanmadı, hareket kod ile yaptırıldı.
+- ✅ Montajlı test (mod 4) başarılı (5 Ara, 01:41): `adim3b-30-mod4-test.gif`, kareler `adim3b-31-mod4-test-kareler.jpg`. hazal alttaki pan servoyu elinde tuttu; karelerde önce bütün çerçeve pan ekseni etrafında dönüyor, sonra iç U braket menteşe etrafında eğiliyor. Sorun 9'un çözümü: menteşe somunu gevşetildi + servolar elle zorlanmadı, hareket kod ile yaptırıldı.
 
 #### Sorun 10: Tilt servo braketi döndürmek yerine kendi gövdesi dönüyor (5 Ara, 01:46)
 - hazal: "Dıştaki pan servo gayet iyi dönüyor ama içteki tilt U braketleri döndürmek yerine kendisi dönüyor". Önceki "3b bitti" değerlendirmesi erkendi; karelerden tilt'in gövdesinin serbest olduğu fark edilmemişti.
@@ -510,7 +510,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - hazal: "görüntü net geliyor sace biraz yavaş" → Beklenen: GC2145'te JPEG yazılımla (frame2jpg) yapılıyor + hotspot gecikmesi. Son sistemde JPEG/Wi-Fi yok, FOMO küçük kareye bellekte bakar → etkilemez. Opsiyon: kalite düşür / 160x120. Renk ve yön kontrolü soruldu.
 - hazal: "serial port da okey" → Akış 2.1–4.3 kare/sn (adim11-05-akis-hizi.png). Renk/yön kontrolü bekleniyor.
 - hazal: "adım 7de ne yaptığımızı detaylıca açıkla tarayıcıya bağlanma olayını da açıkla" → Anlatıldı: 2.4/5 GHz, captive portal + istemci izolasyonu, yerel ağ/IP/DHCP (telefon 172.20.10.1, ESP32 172.20.10.2), port 80, HTTP GET /, HTML, /stream MJPEG (multipart/x-mixed-replace), http vs https uyarısı; kod parça parça (STA modu, setSleep, tarama, sadeceAscii, server.on yönlendirmeleri, frame2jpg kalite 80/70, free(jpg) bellek sızıntısı, fps ölçümü), hız sınırının frame2jpg'den gelmesi.
-- 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.mp4 (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
+- 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.gif (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
 
 ### 6 Ara 17:16 — Adım 8 başlangıcı: veri toplama
 - hazal: "devam et" (Adım 7 tamam kabul edildi).
@@ -519,3 +519,43 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - esp32cam_web.ino'ya /kayit sayfası eklendi: /foto'yu JS ile sürekli çeker (WebServer tek iş yapar, akış açıkken /foto cevaplanamaz), "Kaydet" butonu / boşluk tuşu → hedef_001.jpg... İndirilenler'e. Deneme: 5 fotoğraf.
 - Sorun 15: hazal: "veri topla diyince sol üstteki sekme dönüyor sadece hiçbir şey olmadı veri toplaya basınca biraz yavaşlıyor görüntü o da var" → /kayit ERR_CONNECTION_TIMED_OUT. Neden: WebServer tek iş yapar; ana sayfadaki MJPEG akışı (akis() döngüsü) sunucuyu kilitliyor, sekme değişince client.connected() hemen false olmuyor. Çözüm: "/" artık kayıt sayfası (polling /foto, kilitlemez), eski akış /eski'de; akis() içinde client.write eksik yazınca döngüden çıkılıyor. Yeniden yükleme bekleniyor.
 - ✅ 17:46 Sorun 15 çözüldü: yeni kodla "/" = Veri toplama sayfası; Kaydet ile hedef_001..013.jpg (8–13 KB) İndirilenler'e indi (adim12-01-kaydet-calisiyor.png). Deneme fotoğrafları (gerçek hedef değil) eğitimde kullanılmayacak. Gerçek veri toplama evde, topla yapılacak.
+
+## 7 Aralık 2026
+- 12:46 PR #3 birleştirildi (6 Ara adımları depoda: bölüm 9b–12, hata 13–15).
+- 12:48 Adım 8a başladı: veri toplama. Plan: kamera sabit, ~90 fotoğraf (yakın / orta / uzak / farklı arka plan-ışık / topsuz), boşluk tuşuyla kaydet, sonra `Desktop\gimbal\veri\top` klasörüne taşı.
+- 14:42 1. tur: 112 fotoğraf (hepsi 320x240). Soru: "bu görüntüler nasıl".
+  - Değerlendirme: yeşil top üç farklı arka planda (duvar, kot, mor kumaş) net ayrılıyor.
+  - Eksik 1: neredeyse her karede el var. Model eli de öğrenebilir, elsiz (masa/yer) fotoğraf lazım.
+  - Eksik 2: çok yakın karelerde top aşırı pozlanıp beyazlaşmış ya da kadrajdan taşmış (10, 11, 31, 32, 57, 60, 108 çıkarılacak).
+  - Eksik 3: uzak çekim az.
+  - Eksik 4: topsuz sahne yok.
+- 14:50 2. tur: 54 fotoğraf. Elsiz top masada (farklı mesafe, konum, gölge) + gri zeminde uzak çekimler.
+- 14:54 3. tur: 9 topsuz sahne. Kontrol:
+  - Dosya adları çakışıyordu (hedef_031 ≠ hedef_031 (1)). Bozuk 7 fotoğraf küçük görüntü karşılaştırmasıyla bulundu.
+  - hedef_054 (1) ile hedef_055 (1) aynı dosyaydı.
+  - 7 bozuk + 1 kopya + 2 zip `veri\_cikarilanlar` klasörüne taşındı (silinmedi).
+  - Kalan: 167 fotoğraf (157 toplu, 10 topsuz).
+- 14:56 Son kontrol: 167 jpg, hepsi 320x240 açılıyor, kopya yok.
+- 15:00 Edge Impulse projesi açıldı. Hedef cihaz Cortex-M4F'ten **Espressif ESP-EYE (ESP32 240MHz)**'ye çevrildi.
+- 15:05 Edge Impulse API ile bağlantı: Dashboard → Keys'ten admin API anahtarı oluşturuldu, gizli ortam değişkenine (`EI_API_KEY`) konuldu. Anahtar sohbete, koda ve depoya yazılmadı.
+- 15:10 Veri yükleme ve otomatik etiketleme:
+  - Etiketleme yöntemi single_label → object_detection (kutu / nesne tespiti).
+  - 167 fotoğraf yüklendi: 133 eğitim, 34 test (~%80/%20). Dosya adlarındaki boşluk/parantez sadeleştirildi ("hedef_001 (1).jpg" → "hedef_001_1").
+  - Otomatik kutu, klasik görüntü işlemeyle (makine öğrenmesi değil): HSV renk eşiği (ton 38–95, doygunluk ≥ 22), en büyük leke. Aşırı pozlanan top için ek kural: G − R > 12.
+  - Sonuç: 154/167 fotoğrafta kutu. Kontrol listesi: 012_1, 013_1, 029, 030, 033, 043, 051, 058, 059, 061, 065, 079–084.
+  - Impulse: 96x96 squash, Image RGB, FOMO MobileNetV2 0.35. Eğitim henüz başlatılmadı.
+- 15:10 Soru: Wi-Fi görüntüsü ile kaydetmenin neden aynı anda olmadığı, Edge Impulse/FOMO adımlarının ne olduğu, API anahtarının ne olduğu ve neden paylaşılmadığı, fotoğraf çeşitliliğinin önemi. Açıklamalar adimlar/README.md bölüm 12–15'e yazıldı.
+- 15:25 Depo düzenlemeleri:
+  - Canlı görüntü kaydı ve 3 servo videosu GIF yapılıp sayfaya gömüldü (GitHub .MOV/.mp4'ü sayfada oynatmıyor, sadece bağlantı olarak gösteriyor).
+  - Telefon fotoğrafları EXIF döndürme bilgisine göre düz çevrilip 1280 piksele küçültüldü.
+
+## 8 Aralık 2026
+- 14:45 Soru: "impuls ile fomoda eğitme durumunu tam anlamadım ... algoritma ne labeling ne topu nasıl tanıdık hangi ayarları yapmamız gerekti cnnle bağlantı var mı" → Etiketleme, HSV renk kuralı, impulse blokları, CNN (filtre, katman, ağırlık, loss, backpropagation), MobileNetV2 0.35 ve transfer öğrenme, FOMO ızgarası ve centroid, eğitim ayarları, precision/recall/F1 anlatıldı (README bölüm 14–15).
+- 15:01 Edge Impulse'ta bütün kutular elle kontrol edildi, **11 hatalı kutu** bulundu (Hata 16):
+  - Kutusu küçük ya da kayık: 061, 059, 051, 046, 034, 030, 028, 012_1.
+  - Kutusu hiç yok: 058, 043, 033.
+  - Sebep: aşırı ışıkta top beyaza kaymış, renk kuralı sadece yeşil kalan kenarı yakalamış ya da hiçbir şey bulamamış.
+  - Çözüm: 11 kutu ızgaralı görüntüde ölçülerek elle yeniden çizildi ve güncellendi.
+  - Önlem: kamera pozlamasını (AE seviyesi) düşürmek, ters ışıktan kaçınmak, parlaklık augmentation'ı.
+- Soru: "araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor değil mi" → İnsan kontrolü sadece eğitim verisinin (cevap anahtarının) hazırlanmasında var (human-in-the-loop etiketleme). Eğitilmiş sistem çalışırken tamamen otonom.
+- 15:07 Eğitim öncesi son kontrol: 167 fotoğrafın hepsi (test grubu dahil) kutularıyla tekrar incelendi. 10 hata daha: 013_1, 027, 029 (kutu yoktu), 045, 052, 064, 065, 079, 110, 056. Çoğu test grubunda. Sebep yine beyaza kayan top. Elle düzeltildi. Toplam 21 düzeltme. Son durum: 158 kutulu, 9 topsuz. Ayarlar doğru: object detection, 133/34, 96x96 squash + RGB + FOMO MobileNetV2 0.35, ESP-EYE. Eğitim onay bekliyor.
