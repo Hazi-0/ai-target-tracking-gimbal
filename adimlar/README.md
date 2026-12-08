@@ -22,8 +22,9 @@ Daha ayrıntılı, saat saat tutulmuş ham notlar: [gelistirme-gunlugu.md](gelis
 13. [Gerçek veri toplama ve veri setini temizleme](#13-gerçek-veri-toplama-ve-veri-setini-temizleme)
 14. [Etiketleme: klasik görüntü işlemeyle cevap anahtarı + elle kontrol](#14-etiketleme-klasik-görüntü-işlemeyle-cevap-anahtarı--elle-kontrol)
 15. [Edge Impulse ve FOMO: eğitime hazırlık](#15-edge-impulse-ve-fomo-eğitime-hazırlık)
-16. [Şu anki durum ve sıradakiler](#16-şu-anki-durum-ve-sıradakiler)
-17. [Hata özet tablosu](#17-hata-özet-tablosu)
+16. [Eğitim sonuçları (ilk eğitim)](#16-eğitim-sonuçları-ilk-eğitim)
+17. [Şu anki durum ve sıradakiler](#17-şu-anki-durum-ve-sıradakiler)
+18. [Hata özet tablosu](#18-hata-özet-tablosu)
 
 ---
 
@@ -710,7 +711,40 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 ---
 
-## 16. Şu anki durum ve sıradakiler
+## 16. Eğitim sonuçları (ilk eğitim)
+
+**Ayarlar:** FOMO MobileNetV2 0.35, 96x96 RGB, 60 tur (epoch), learning rate 0.001, int8 quantization.
+
+**Eğitim kaybı:** Kayıp (loss) ilk 10 turda hızla düştü, sonra ~0,1 civarında sabitlendi. Eğitim ve doğrulama eğrileri birbirine yakın kaldı. Bu, modelin ezberlemediğini (aşırı öğrenme olmadığını) gösteriyor.
+
+<img src="adim16-02-kayip-grafigi.png" alt="Eğitim ve doğrulama kaybı" width="640">
+
+**Doğrulama sonucu (int8):** F1 **%91,7**. Arka plan hücrelerinin %100'ü, top hücrelerinin %88'i doğru bulundu.
+
+<img src="adim16-01-confusion-matrix.png" alt="Confusion matrix" width="420">
+
+**Test sonucu (34 fotoğraf, model eğitimde bunları hiç görmedi):**
+
+| Model | Doğru | Başarı |
+|---|---|---|
+| int8 (ESP32'ye gidecek) | 32 / 34 | %94,1 (F1 0,97) |
+| float32 | 34 / 34 | %100 |
+
+<img src="adim16-03-test-sonuclari.jpg" alt="Test fotoğraflarında model sonuçları" width="800">
+
+*Yeşil kutu = etiket, kırmızı nokta = modelin bulduğu merkez ve güven değeri, kırmızı çerçeve = hatalı sonuç.*
+
+**Hata 17: int8 modelin test hataları.**
+- **hedef_065:** Top beyaza kaymış, model bulamadı. Etiketlemedeki sorunla (Hata 16) aynı sebep.
+- **hedef_024:** Topu doğru buldu, ama parmakta ikinci bir yanlış tespit yaptı (güven 0,70).
+- *Sebep:* int8'e çevirirken küçük bir doğruluk kaybı oluyor. float32 modelde bu iki hata yok.
+- *Plan:* Kamerada pozlamayı düşürmek ve gerekirse beyazlaşan top / el içeren fotoğraf eklemek. ESP32'de güven eşiğini ayarlamak (ör. 0,7 üstünü kabul etmek).
+
+**Hız tahmini:** ESP-EYE'da int8 model kare başına **~979 ms**. Takip için yavaş, ileride iyileştirilecek (daha küçük giriş, ayar).
+
+---
+
+## 17. Şu anki durum ve sıradakiler
 
 | Adım | Durum |
 |---|---|
@@ -729,8 +763,9 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | Hedef fotoğraflarını toplama (167 fotoğraf) | ✅ |
 | Etiketleme (renk kuralı + elle kontrol, 21 düzeltme) | ✅ |
 | Edge Impulse projesi + impulse (96x96 RGB, FOMO) | ✅ |
-| Edge Impulse FOMO eğitimi | ⏳ Sıradaki |
-| Modeli ESP32-CAM'e gömme | ⏳ |
+| Edge Impulse FOMO eğitimi (test int8 %94,1) | ✅ İlk eğitim |
+| Beyazlaşma ve hız iyileştirmesi | ⏳ |
+| Modeli ESP32-CAM'e gömme | ⏳ Sıradaki |
 | ESP32-CAM → STM32 UART paketi | ⏳ |
 | İki kartı birleştirme | ⏳ |
 | Servolarla PID ayarı | ⏳ |
@@ -741,7 +776,7 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 ---
 
-## 17. Hata özet tablosu
+## 18. Hata özet tablosu
 
 | # | Hata | Sebep | Çözüm |
 |---|---|---|---|
@@ -768,3 +803,4 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | — | "waiting for download" | IO0 köprüsü takılıyken RST | Köprüyü çıkarıp RST |
 | — | Veri setinde dosya adı çakışması ve kopya | Turlar aynı adla başladı | Küçük görüntü karşılaştırmasıyla ayıklama, çıkarılanları silmeden taşıma |
 | 16 | Renk kuralı beyazlaşan topu bulamadı (21 hatalı kutu) | Aşırı ışıkta topun rengi kayboluyor, beyaz piksel renge bakarak ayırt edilemiyor | İki tur elle kontrol, toplam 21 kutunun elle düzeltilmesi; ileride kamera pozlamasını düşürme |
+| 17 | int8 model 2 test fotoğrafında hata yaptı | Beyazlaşan top + int8 dönüşümündeki küçük kayıp | Pozlama düşürme, veri ekleme, güven eşiği |
