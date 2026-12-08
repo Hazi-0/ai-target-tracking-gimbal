@@ -740,6 +740,10 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 > ℹ️ **Bilgi kutusu: Neden kutu değil de nokta?** FOMO topun etrafına kutu çizmiyor, **merkezini** buluyor. 96x96 görüntüyü 12x12 hücreye bölüp her hücre için "top merkezi burada mı?" olasılığını hesaplıyor. Çember eşiği geçen hücrelerin merkezi, yanındaki sayı da güven değeri. Gimbal için zaten sadece merkez gerekiyor.
 
+**Çıkarım 1: FOMO kutunun kenarlarına bakmıyor, sadece kutunun merkezini kullanıyor. Biz hedef takibi yaptığımız için bize sadece merkez önemli.** Servolar, topun merkezini görüntünün merkezine getirmeye çalışacak.
+
+**Çıkarım 2: Işıkta beyazlaşan topta modelin güveni düşüyor (hedef_072: 0,78, hedef_065: hiç bulunamadı). Bu yüzden kameranın pozlamasını düşürmek önemli.**
+
 **Hata 17: int8 modelin test hataları.**
 - **hedef_065:** Top beyaza kaymış, model bulamadı. Etiketlemedeki sorunla (Hata 16) aynı sebep.
 - **hedef_024:** Topu doğru buldu, ama parmakta ikinci bir yanlış tespit yaptı (güven 0,70).
