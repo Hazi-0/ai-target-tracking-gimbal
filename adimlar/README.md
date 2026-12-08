@@ -789,6 +789,12 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 - **Çıkarım 5: ESP32'de model ~0,8 sn/kare (saniyede ~1 kare) → hızlı harekette top takip edilemiyor → daha küçük FOMO (0.1) denenecek.** Top yavaş hareket edince sorun olmadan yakalanıyor.
 - Tarayıcıdaki görüntü bunun üstüne JPEG sıkıştırma ve Wi-Fi yüzünden daha da yavaş. Son sistemde görüntü gönderilmeyecek, sadece merkez STM32'ye gidecek.
 
+**Kamerayı pan-tilt'e takma:** Yeni veriyi son sistemin bakış açısıyla toplamak için ESP32-CAM'i elde tutmak yerine brakete taktım. Kit içindeki küçük siyah tutucu tilt servonun gövdesine geçirildi, kamera da tutucunun düz ayağına (mercek dışarı) bantlandı. Böylece tilt servo dönünce kamera da yukarı aşağı eğilecek (servolu test henüz yapılmadı). Şimdilik bantla geçici; çift taraflı köpük bant ve kablo bağıyla sağlamlaştırılacak.
+
+<img src="adim17-06-kamera-montaj.jpg" alt="ESP32-CAM pan-tilt braketinde" width="420">
+
+> ℹ️ **Bilgi kutusu: Montajda dikkat.** Kit metal olduğu için kartın altındaki pinler brakete değmemeli (araya bant). Kablolar gevşek bırakılmalı. Kamera yönü veri toplanmadan önce sabitlenmeli, çünkü model o yönde görmeyi öğrenecek.
+
 ---
 
 ## 18. Şu anki durum ve sıradakiler
@@ -801,7 +807,7 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 | UART'tan paket alma + CRC | ✅ |
 | PID döngüsü (servosuz) | ✅ |
 | Servoları harici 5V ile sürme | ✅ |
-| Pan-tilt montajı | 🟡 Pan tamam, tilt gövdesi sabitlenecek |
+| Pan-tilt montajı | 🟡 Kamera tilt servoya geçici olarak bantlandı, kalıcı sabitleme yapılacak |
 | ESP32-CAM ortam + bağlantı | ✅ |
 | ESP32-CAM'e kod yükleme | ✅ |
 | İlk görüntü | ✅ |

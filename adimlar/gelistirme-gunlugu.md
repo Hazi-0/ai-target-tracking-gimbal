@@ -556,3 +556,18 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
   - Çözüm: 11 kutu ızgaralı görüntüde ölçülerek elle yeniden çizildi ve güncellendi.
   - Önlem: kamera pozlamasını (AE seviyesi) düşürmek, ters ışıktan kaçınmak, parlaklık augmentation'ı.
 - 15:07 Eğitim öncesi son kontrol: 167 fotoğrafın hepsi (test grubu dahil) kutularıyla tekrar incelendi. 10 hata daha: 013_1, 027, 029 (kutu yoktu), 045, 052, 064, 065, 079, 110, 056. Çoğu test grubunda. Sebep yine beyaza kayan top. Elle düzeltildi. Toplam 21 düzeltme. Son durum: 158 kutulu, 9 topsuz. Ayarlar doğru: object detection, 133/34, 96x96 squash + RGB + FOMO MobileNetV2 0.35, ESP-EYE. Eğitim onay bekliyor.
+- 15:18 İlk FOMO eğitimi (60 tur, lr 0.001, int8). Doğrulama F1 %91,7. Test: int8 32/34 (hedef_065 bulunamadı, hedef_024'te parmakta yanlış tespit), float32 34/34. Edge Impulse tahmini ESP-EYE'da ~979 ms/kare.
+- 15:42 Model Arduino kütüphanesi (int8, EON) olarak indirildi. `esp32cam_fomo.ino` yazıldı: kare eğitimdeki gibi "squash" ile 96x96'ya küçültülüyor (örnek kod ortadan kırpıyordu, eğitimle uyuşmazdı). esp32 core 4.0.0 ile ilk denemede derlendi (478 KB, %15).
+- 23:52 Kod yüklendi. İlk çalışma: kamera+küçültme ~50 ms, model ~791 ms (~1,2 kare/sn). Top yokken "YOK".
+- 23:56 Top kameranın önündeyken de "YOK" çıktı. Görmek için `esp32cam_fomo_web.ino` yazıldı: tarayıcıda kamera karesi + bulunan merkez + modele giren 96x96 görüntü.
+
+## 9 Aralık 2026
+- 00:45 Teşhis:
+  - Aynı int8 model bilgisayarda tarayıcıdaki 96x96 görüntüyle çalıştırıldı: güven 0,17 (eşik 0,5). Eğitim fotoğraflarında 0,76–1,00. → ESP32 kodu doğru, sorun model.
+  - Topun rengi: gündüz (eğitim) RGB ≈ (209, 233, 223) nane yeşili; akşam lambasında ≈ (219, 231, 162) sarı-yeşil. Model renge bağlı kalmış (Hata 18). Kırmızı kazak gibi arka planlar eğitimde yoktu.
+  - Bej zeminde güven 0,9+, kırmızı kazak önünde çoğunlukla "YOK". Top dururken bile sonuç YOK ↔ TOP arasında gidip geliyor.
+  - ~1 kare/sn'de hızlı hareket eden top kaçıyor, yavaş harekette yakalanıyor (Hata 19). Tarayıcı sürümünde JPEG + Wi-Fi yüzünden daha da yavaş.
+- 01:00 Plan: önce farklı ışık (akşam lambası, loş, gündüz) ve arka planlarda (kırmızı, karışık, koyu, beyaz) yeni veri + topsuz sahneler, yeniden eğitim; sonra hız (FOMO 0.1 / daha küçük giriş). Web sayfasına yeni veri için "Kaydet" (boşluk tuşu) eklendi.
+- 01:05 Kamerayı veri toplamadan önce pan-tilt'e takma kararı (veri son sistemin bakış açısıyla toplansın). Malzeme: bant var; çift taraflı bant ve kablo bağı yok, alınacak.
+- 02:00 Kit içindeki küçük siyah tutucu tilt servonun gövdesine geçirildi, ESP32-CAM tutucunun ayağına bantla geçici olarak takıldı. Dikkat: kartın alt pinleri metale değmemeli, eğilirken kart U'nun alt çubuğuna çarpabilir (servolu testte küçük açıyla denenecek), kablolar gevşek.
+- 02:02 Günün sonu. Sıradaki: tarayıcıda görüntü yönü kontrolü, ardından yeni veri toplama.
