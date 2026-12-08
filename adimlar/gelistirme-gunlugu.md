@@ -85,18 +85,13 @@ Hazal'ın notu: "ben normalde cubemxten board oluşturup ideye atıyordum".
 - MG90S kablo renkleri: kahverengi = GND, kırmızı = 5V, turuncu = sinyal.
 - Kod: `HAL_TIM_PWM_Start` iki kanal için, `servo_set_us()` yardımcı fonksiyonu 1000–2000 µs ile sınırlıyor (mekanik sınıra çarpıp zorlanmasın diye), test döngüsü `StartDefaultTask` içinde `osDelay(1000)` ile.
 
-**Soru (21:55):** Hazal: "pan ve tilt sinyali ve servo ne"
-**Cevap:** Servo = gelen PWM sinyaline göre belirli bir açıya dönen küçük motor (MG90S, 3 kablo). Pan = sağ-sol dönüş (alttaki servo, sinyali PA6). Tilt = yukarı-aşağı eğilme (üstteki servo, sinyali PA7). Sinyal = turuncu kablo; 20 ms'de bir gelen darbenin genişliği açıyı belirler (1000 µs ≈ bir uç, 1500 µs = orta, 2000 µs ≈ diğer uç).
-**Not:** Bundan sonra her adımda yeni terimler bir cümleyle açıklanacak.
+> ℹ️ **Bilgi kutusu: Servo, pan ve tilt.** Servo, PWM sinyaline göre belirli bir açıya dönen küçük motor. Pan sağ-sol (alttaki servo, PA6), tilt yukarı-aşağı (üstteki servo, PA7). 20 ms'de bir gelen darbenin genişliği açıyı belirler: 1000 µs bir uç, 1500 µs orta, 2000 µs diğer uç.
 
-**Soru (21:56):** Hazal: "pwm ve pid ne"
-**Cevap:** PWM (darbe genişlik modülasyonu) = 20 ms'de bir gönderilen 1–2 ms'lik darbe; darbenin uzunluğu servonun açısını belirler, STM32'de TIM3 üretiyor. PID = hedefin görüntü merkezinden uzaklığından (hata) servonun ne kadar döneceğini hesaplayan kontrol yöntemi: P hatayla orantılı döndürür, I kalıcı küçük hatayı kapatır, D hızlı değişimi frenleyip salınımı azaltır. Akış: kamera → hata → PID hesap → PWM → servo.
+> ℹ️ **Bilgi kutusu: PWM ve PID.** PWM, 20 ms'de bir gönderilen 1–2 ms'lik darbe; uzunluğu servonun açısını belirler (TIM3 üretiyor). PID, hedefin merkezden uzaklığından servonun ne kadar döneceğini hesaplar: P hatayla orantılı, I kalıcı küçük hatayı kapatır, D salınımı azaltır.
 
-**Soru (22:04):** Hazal: "start default task main.c içinde değil freertos.c dosyası içinde di mi"
-**Cevap:** Evet; "Advanced" uygulama yapısıyla CubeMX `StartDefaultTask`'ı `Core/Src/freertos.c` içine koyuyor. Yerleşim: `#include "tim.h"` → `USER CODE BEGIN Includes`; `servo_set_us()` → `USER CODE BEGIN FunctionPrototypes` (task'tan önce tanımlı olsun diye); süpürme döngüsü → `StartDefaultTask` içindeki `USER CODE BEGIN StartDefaultTask`. `HAL_TIM_PWM_Start` çağrıları `main.c`'deki `USER CODE BEGIN 2`'de kalıyor (scheduler başlamadan önce çalışsın diye).
+> ℹ️ **Bilgi kutusu: StartDefaultTask nerede?** "Advanced" yapıda CubeMX bunu `Core/Src/freertos.c`'ye koyuyor. `servo_set_us()` → `USER CODE BEGIN FunctionPrototypes`, süpürme döngüsü → `StartDefaultTask`, `HAL_TIM_PWM_Start` → `main.c` `USER CODE BEGIN 2`.
 
-**Soru (22:06):** Hazal: "bu kısımları da freertos içine mi yazmalıyım" (servo_set_us ve HAL_TIM_PWM_Start için)
-**Cevap:** `servo_set_us` → freertos.c (kullanan task orada); `HAL_TIM_PWM_Start` → main.c `USER CODE BEGIN 2` (PWM bir kez açılır, scheduler'dan önce). Ders: kod parçası, onu kullanan fonksiyonla aynı dosyada olmalı; başlangıç ayarları main'de kalır.
+> ℹ️ **Bilgi kutusu: Kod hangi dosyaya?** Bir kod parçası onu kullanan fonksiyonla aynı dosyaya yazılır (`servo_set_us` → freertos.c); bir kez yapılan başlangıç ayarları main.c'de kalır.
 
 **Durum değişikliği (22:09):** Hazal: "elimde servolar şu anda yok sadece kod kısmını yazmaya çalışıyorum kodu karta buildleyebilirim"
 **Karar:** Adım 3 ikiye bölündü: 3a = servosuz doğrulama (şimdi), 3b = servolar gelince kablolama + montaj + süpürme testi.
@@ -137,8 +132,7 @@ Hazal'ın notu: "ben normalde cubemxten board oluşturup ideye atıyordum".
 
 **Dosyalar:** `code/stm32/protocol.h`, `code/stm32/protocol.c`, `code/stm32/freertos_adim4_eklemeler.c`, `code/pc/send_packets.py`
 
-**Soru (23:11):** Hazal: "dosyaları projeye nasıl ekliycem"
-**Cevap:** İki yol: (1) Dosyaları indirip Windows Gezgini'nde `gimbal_1\Core\Inc` (protocol.h) ve `gimbal_1\Core\Src` (protocol.c) klasörlerine kopyalamak, sonra IDE'de projeye sağ tık → Refresh (F5). (2) IDE'de `Core/Src`'ye sağ tık → New → Source File (`protocol.c`), `Core/Inc`'e sağ tık → New → Header File (`protocol.h`), içerikleri yapıştırmak. `Core/Src` zaten derlenen klasör olduğu için ek ayar gerekmez.
+> ℹ️ **Bilgi kutusu: Dosyaları projeye ekleme.** `protocol.h` → `Core\Inc`, `protocol.c` → `Core\Src` klasörüne kopyalanıp IDE'de Refresh (F5) yapılır. `Core/Src` zaten derlendiği için ek ayar gerekmez.
 
 **Sonuç 4a (23:19):** Hazal: "devam et". Kod eklendi; derlemenin hatasız olduğu varsayıldı (Console çıktısı gelmedi).
 
@@ -148,7 +142,7 @@ Hazal'ın notu: "ben normalde cubemxten board oluşturup ideye atıyordum".
 - ST-Link COM portu 115200 ile bir seri terminalde açılır; `pip install pyserial` ve `python send_packets.py COMx` (FTDI portu) çalıştırılır.
 - Beklenen: terminalde saniyede ~9 satır, `seq` 9, 19, 29... atlanıyor, `crc_hata` her 10 pakette 1 artıyor.
 
-**Sorun 3 (23:28):** Hazal: "usb ttl şu an elimde yok stlink kullansam olur mu"
+**Sorun 3 (23:28):** USB-TTL dönüştürücü elde yoktu.
 **Çözüm:** Evet. Nucleo'daki ST-Link'in sanal seri portu (USART2, PA2/PA3) zaten USB üzerinden PC'ye bağlı. Test için paketler USART2'den alınacak:
 - CubeMX: USART2'ye `USART2_RX` DMA (DMA1 Stream5, Circular) eklendi; NVIC'te USART2 global interrupt açılıp DMA1 Stream5 ile birlikte önceliği 5 yapıldı.
 - Kod: `#define LINK_UART huart2` ile alım yapılan UART tek satırdan seçilir hale getirildi. ESP32-CAM bağlanınca `huart1` yapılacak.
@@ -162,16 +156,15 @@ Hazal'ın notu: "ben normalde cubemxten board oluşturup ideye atıyordum".
 4. Callback'ler hâlâ `USART1`/`huart1` kullanıyor → USART2'den gelen veri task'ı uyandırmazdı.
 Düzeltilmiş tam dosya: `code/stm32/freertos.c`. Ders: şablondan parça yapıştırırken her parçanın doğru bloğa ve bir kez gittiğini kontrol etmek; tam dosyayı karşılaştırmak hataları hızlı gösteriyor.
 
-**Soru (23:39):** Hazal: "docklight kullanmak istiyorum com5 seçtim baud rate 115200 ayarladım ama ekranda bir şey görmüyorum".
-**Açıklama:** Bu beklenen davranış: STM32 sadece geçerli bir paket aldığında cevap yazıyor; Docklight hiçbir şey göndermediği için ekran boş. Paketleri Docklight'tan elle göndermek için *Send Sequences* tablosuna HEX dizileri eklendi:
+> ℹ️ **Bilgi kutusu: Docklight'ta ekran neden boş?** STM32 sadece geçerli bir paket aldığında cevap yazıyor. Paketler Docklight'ın *Send Sequences* tablosundan HEX olarak elle gönderildi:
+
 - `AA 55 01 06 F4 01 F4 01 5A 00 7C 69` → x=500 y=500 güven=90 seq=0
 - `AA 55 01 06 64 00 84 03 4B 01 FF 01` → x=100 y=900 güven=75 seq=1
 - `AA 55 01 06 E8 03 00 00 00 02 22 9F` → x=1000 y=0 güven=0 (hedef yok) seq=2
 - Bozuk CRC testi: ilk paketin son baytı `69` yerine `00`.
 (Değerler Python betiğindeki `build_packet` ile hesaplandı.)
 
-**Soru (23:41):** Hazal: "o zaman şu an uart2den sadece paket geldi mi kontrolü yapıyor ama paket gönderen yok docklighttan yazınca ben göndermiş olucam"
-**Cevap:** Evet. STM32 USART2'yi dinliyor, CRC'yi doğruluyor ve geçerli pakette cevap yazıyor. Docklight şimdilik ESP32-CAM'in rolünü üstleniyor; kamera gelince paketler USART1'den gelecek ve `LINK_UART` `huart1` yapılacak.
+> ℹ️ **Bilgi kutusu: Paketi kim gönderiyor?** Şimdilik Docklight, ESP32-CAM'in rolünü üstleniyor. Kamera gelince paketler USART1'den gelecek ve `LINK_UART` `huart1` yapılacak.
 
 **Sonuç 4b (23:43):** Hazal: "okey ekran doğru sonucu verdi dinleme hattı usart2 doğru çalışıyor" (`adim4b-02-docklight-sonuc.png`). Docklight kaydına göre:
 - `merkez` → `seq=0 x=500 y=500 guven=90 | ok=1 crc_hata=0` ✔
@@ -187,8 +180,7 @@ Gecikme: TX → RX arası ~10–15 ms (Docklight zaman damgaları).
 
 ## Adım 5: PID kontrol döngüsü (servosuz) — hazırlık
 
-**Soru (23:45):** Hazal: "adım 5 te yapacağımızı biraz daha detaylı anlat pid kısmı üzerinde dur"
-**Cevap (özet):**
+**Adım 5'in ayrıntısı:**
 - Hata: `hata_x = x − 500`, `hata_y = y − 500` (500 = görüntü merkezi, 0–1000 ölçeğinde).
 - Pan ve tilt için ayrı birer PID.
   - P: hatayla orantılı düzeltme (ana etki).
@@ -227,15 +219,11 @@ Gecikme: TX → RX arası ~10–15 ms (Docklight zaman damgaları).
 
 **Durum:** Adım 5 tamamlandı (servosuz). Kazanç ayarı ve yön (PAN_DIR/TILT_DIR) servolar takılınca yapılacak.
 
-**Not (00:01):** Hazal: "gerek yok esp32cam gelince her şey baştan yazılacağı için bunlar şimdilik deneme kalsın. Bir de bu şekilde çalışmayla ne kadar sürer bu proje"
-- Karar: Kodlar şimdilik depoya konmuyor, proje dosyalarında deneme olarak kalıyor.
-- Süre tahmini: kalan iş ~8–11 oturum (oturum başı 2–3 saat), yaklaşık 20–30 saat. Haftada 3 akşamla ~3–4 hafta; malzemelerin geliş tarihine bağlı.
+**Not (00:01):** Kodlar şimdilik depoya konmadı, ESP32-CAM gelince yeniden yazılacak. Kalan iş tahmini ~20–30 saat.
 
-**Soru (00:02):** Hazal: "toplam kaç adım var"
 **Plan (15 adım + bonus):** 1 protokol ✔ · 2 CubeMX iskeleti ✔ · 3a PWM servosuz ✔ / 3b servo montajı (servolar gelince) · 4 UART paket alma ✔ · 5 PID ✔ · 6 ESP32-CAM kurulum + ilk görüntü · 7 Veri toplama + etiketleme · 8 Edge Impulse FOMO eğitimi · 9 Modeli ESP32-CAM'e gömme · 10 ESP32-CAM'den UART paketi gönderme · 11 İki kartı birleştirme · 12 Servolarla PID ayarı, kararlı takip · 13 Python yer istasyonu · 14 Ölçümler (FPS, gecikme, takip hatası) · 15 Demo video + rapor · Bonus: MPU6050 stabilizasyon.
 
-**Not (00:04):** Hazal: "dosya kopyalama düzeltme ve debug gibi sıkıntı gördüğüm kısımlarda gimbal dosyasına tamamen erişim veriyorum sana bundan sonra bana oluşturduğun dosyaları ben kopyalamayacağım olay sende ben adım adım ilerleyeceğim"
-→ Bundan sonra kod değişiklikleri doğrudan `Desktop\gimbal` klasöründeki projede yapılacak; CubeMX "Generate" adımları ayrıca yapılacak.
+**Not (00:04):** Bundan sonra kod değişiklikleri doğrudan `Desktop\gimbal` klasöründeki projede yapılıyor. CubeMX Generate ayrıca yapılıyor.
 
 ---
 
@@ -253,15 +241,11 @@ Gecikme: TX → RX arası ~10–15 ms (Docklight zaman damgaları).
 
 **Rapor için:** NUCLEO-F401RE pin diyagramı eklendi (`nucleo-f401re-pinout.png`, kaynak: ST kullanıcı kılavuzu Figure 17). Kullanılan pinler: D12 = PA6 (CN5-5, pan), D11 = PA7 (CN5-4, tilt), GND = CN5-7 (D13'ün yanındaki GND) veya CN6-6/7.
 
-**Soru (17:13):** Hazal: "harici 5v ve harici gnd ne demek oluyor"
-**Cevap:** Harici besleme = Nucleo'dan bağımsız ayrı bir 5V güç kaynağı (5V 2A adaptör, breadboard güç modülü ya da kesilmiş USB kablosu/powerbank). Harici 5V = o kaynağın + ucu, harici GND = − ucu. Servoların kırmızısı + uca, kahverengisi − uca gider; − uç ayrıca Nucleo'nun bir GND pinine bağlanır (ortak referans). Neden: iki servo hareket ederken birlikte 0,5–1 A çekebilir; Nucleo'nun 5V'u USB'den gelir ve bu akımda gerilim düşüp kart resetlenebilir.
+> ℹ️ **Bilgi kutusu: Harici 5V ve GND.** Nucleo'dan bağımsız ayrı bir 5V kaynağın + ve − uçları. Servolar + ve −'ye, − uç ayrıca Nucleo GND'sine (ortak referans). Neden: iki servo 0,5–1 A çekebilir, USB'den beslenen Nucleo bu akımda resetlenebilir.
 
-**Soru (17:14):** Hazal: "bu harici olayını adım adım nasıl yapıcam onu anlat elimde breadboard var"
-**Cevap (özet):** Breadboard'un kenarındaki güç rayları kullanılır: kırmızı (+) ray = harici 5V, mavi (−) ray = harici GND. Kaynak (MB102 breadboard güç modülü jumper'ı 5V'ta / 5V adaptör / USB şarj aleti) raylara bağlanır, multimetreyle 5V ölçülür; servolar erkek-erkek jumper ile raylara (kahverengi → −, kırmızı → +), sinyaller D12/D11'e; − ray bir jumper ile Nucleo GND'ye. + ray Nucleo'ya bağlanmaz. Sıra: önce kart USB'de ve programlı, sonra harici besleme açılır.
+> ℹ️ **Bilgi kutusu: Breadboard'da harici besleme.** Kenardaki kırmızı (+) ray harici 5V, mavi (−) ray GND. Servolar raylara, sinyaller D12/D11'e, − ray Nucleo GND'ye bağlanır. + ray Nucleo'ya bağlanmaz.
 
-**Soru (17:16):** Hazal: "harici güç kaynağı ne olabilir bana böyle ciddi detaylı anlatman lazım her şeyi mb102 ne onu da bilmiyorum"
-**Not:** Bundan sonra donanım adımlarında parçanın ne olduğu, neye benzediği ve kablo kablo bağlantı ayrıntılı anlatılacak.
-**Cevap (özet):** Harici güç kaynağı seçenekleri: (1) 4'lü AA pil yatağı (4 × 1,5 V ≈ 6 V, MG90S'in 4,8–6 V aralığında; en kolay), (2) telefon şarj aleti + ucu kesilmiş USB kablosu (kırmızı +5V, siyah GND), (3) MB102 breadboard güç modülü (breadboard'a takılan, USB veya 6,5–12 V adaptörle beslenen, jumper ile 5V/3,3V seçilen küçük kart), (4) 5V 2A adaptör + DC jak–klemens dönüştürücü. Geçici çözüm: yüksüz kısa test için Nucleo'nun +5V pini.
+> ℹ️ **Bilgi kutusu: Harici güç kaynağı seçenekleri.** 4'lü AA pil yatağı, telefon şarj aleti + ucu kesilmiş USB kablosu, MB102 breadboard güç modülü ya da 5V 2A adaptör + DC jak.
 
 **Sorun 4 (17:19): Harici güç kaynağı malzeme listesinde yoktu.** Hazal: "elimde olan tüm malzemeler bunlar çünkü bunları al dedin sadece başka bir şeye ihtiyacım olduğunu söylemedin yani elimde mb102 yok keşke söyleseydin neyse şarj kablosu işini yapalım artık adım adım"
 Eldeki malzemeler: 500'lü elektrolitik kondansatör seti, Mini USB güç aktarım kablosu 50 cm, Mini USB kablo 150 cm, FTDI (3,3/5 V), ESP32-CAM, 2 × MG90S, pan-tilt kit, 2 × 400 pin breadboard, MPU6050, NUCLEO-F401RE, M-M / M-F / F-F jumper.
@@ -295,8 +279,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 
 **Onay (01:04):** Hazal üç noktayı (kondansatör bacakları farklı raylarda, sarı − rayda, Nucleo'da sarı GND / turuncu D12) gözle kontrol etti: "kontrol ettim". Güç verme adımına geçildi.
 
-**Soru (01:11):** Hazal: "servo motorun üzerine şu şeyi takayım di mi" (`adim3b-11-servo-kol.jpeg`, düz çift kollu servo kolu milde vidalı).
-**Cevap:** Bu "servo kolu" (horn): servonun dişli miline geçen, hareketi dışarı aktaran parça. Şimdilik dönmeyi gözle görmek için takılı kalabilir. Doğru hizalama: servo güç altında 1500 µs'de (ortada) dururken vida sökülüp kol servo gövdesine dik/paralel düz olacak şekilde yeniden takılır; pan-tilt kit montajında kitin kendi kol/plakası aynı şekilde ortada takılır. Güç testinin sonucu soruldu.
+> ℹ️ **Bilgi kutusu: Servo kolu (horn).** Servonun miline geçip hareketi dışarı aktaran parça. Servo 1500 µs'de (ortada) dururken düz olacak şekilde takılır.
 
 **Sonuç — ilk güç (01:14):** Hazal: "servo kısa hareket edip durdu". Harici 5V (telefon şarj aleti + kesilmiş USB kablosu) ile pan servosu mod 1'de ortaya gelip durdu; ısınma/koku/vızıltı yok ✔. Güç devresi doğru çalışıyor.
 **Sonraki:** Kol ortada düz hizalanacak; projede `SERVO_TEST_MODE` 2'ye alındı (pan süpürme: 1500 → 1000 → 1500 → 2000, 1,5 s arayla). Gözlenecek: 1000 ve 2000'de kol hangi yöne dönüyor (sağ/sol), uçlarda vızıltı var mı.
@@ -313,7 +296,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - Sonuç: bir servo (tilt) orta → yan → orta → diğer yan dolaşıyor, diğeri (pan) 1500 µs'de sabit duruyor. İki servo aynı 5V hattından birlikte çalışıyor, Nucleo resetlenmedi (LED'ler yanık kaldı).
 - Sırada: pan-tilt kit montajı (iki servo 1500 µs ortadayken kollar takılacak).
 
-**hazal'ın sorusu (4 Ara 2026, 01:27):** "devam edelim ama bana buradan kodlara yaptığın eklenti ve burdaki servo motorların pan ve tilt olaylarını kodda ne yazdık amaç ne motorların olayı ne falan detaylı bir şekilde açıkla ve devam et"
+**Kod incelemesi (4 Ara 2026, 01:27):**
 - Servo/PWM ilişkisi, pan/tilt eksenleri, freertos.c'deki ayarlar (SERVO_MIN/MAX, PAN_DIR/TILT_DIR, DEADBAND), controlTask'ın 6 adımı ve SERVO_TEST_MODE eklentisi detaylı incelendi.
 - Montaja hazırlık: kod `SERVO_TEST_MODE 1`'e (iki servo ortada) çevrildi; kollar bu konumda takılacak.
 
@@ -322,23 +305,22 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - Plan: altta pan servo dik durur → kolu U brakete bağlanır → üstünde tilt servo → tilt koluna L braket (ESP32-CAM buraya gelecek).
 - İlk iş: servolar mod 1'de (1500 µs) ortadayken kolları çıkarıp hangi kol tiplerinin (yuvarlak disk / çarpı / tek kol) olduğunu görmek; braketlerin yıldız delikleri yuvarlak kola göre.
 
-**hazal (4 Ara, 01:52):** "İki tane u braketi birleştirdim ama tilt servoyu nereye takıcam ve nasıl takıcam ve ne kullanıcam takarken"
+**Tilt servonun yeri (4 Ara, 01:52):**
 - Fotoğraflar: `adim3b-17-u-braketler-birlesik.jpeg`, `adim3b-18-tilt-servo-ve-cerceve.jpeg`.
 - Durum: iki U braket kollarından üst üste bindirilip bir tarafta cıvata+somunla birleştirilmiş (dikdörtgen çerçeve). Pan servo küçük tutucu brakette (ayaklı parça) duruyor.
 - Montaj notu: cıvatalı birleşim tilt ekseninin "menteşesi" (pivot). Tilt servo karşı taraftaki cıvatasız birleşime gelir; mili cıvatayla aynı çizgide olmalı. Servo gövdesi kulaklarından kısa U'nun koluna sivri vidalarla, servo kolu uzun U'nun koluna vidalanır. Pivot somunu sıkı ama dönmeye izin verecek kadar olmalı, metal-metal arasına pul.
 - Vidalar: sivri uçlu küçük vidalar = plastiğe (servo kulakları, servo kolu); düz uçlu cıvata + somun = metal-metal birleşim (pivot); pul = sürtünmeyi azaltır.
 
-**hazal (4 Ara, 01:58):** "ben anlamadım bu konuda izleyebileceğim bir video falan var mı benimle aynı ekipmanları kullanan birinden"
+**Montaj videosu arandı (4 Ara, 01:58):**
 - İnternette arandı: aynı metal kitin (siyah metal kısa U + uzun U + ayaklı servo tutucu, MG90S) doğrulanmış montaj videosu bulunamadı; bulunan sayfalar plastik/3D baskı kitlerdi. YouTube'da farklı arama kelimeleriyle bakıldı, sonunda fotoğraflı/çizimli adım adım ilerlendi.
 
-**hazal (4 Ara, 02:02):** Kendisi benzer kitin montaj videosunu buldu (Proto-Pic / HotSolder kanalı). Soru: "elinde beyaz yuvarlak plastik bir şey var braketin içine koyuyor, o bende yok sıkıntı olur mu"
-- Cevap: o parça yuvarlak (disk) servo kolu; servonun kendi kol poşetinden çıkar. Yoksa çarpı (+) ya da çift kol da olur, braketteki yıldız deliklere iki vidayla tutturulur. Sorun değil.
+> ℹ️ **Bilgi kutusu: Beyaz disk servo kolu yoksa?** Disk, servonun kol poşetinden çıkan yuvarlak kol. Yoksa çarpı ya da çift kol da braketin deliklerine iki vidayla tutturulabilir.
 
 #### Sorun 7: Montaj videolarındaki beyaz disk servo kolu hazal'da yok (4 Ara, 02:24)
 - hazal: "birkaç video izledim hepsinde beyaz diskle monte ediyorlar bende o yok ve asla birleştiremedim elimde olan şeylerle"
 - Çözüm önerisi: (1) disk yerine elindeki çarpı/çift/tek kolu braketin yıldız deliklerine 2 sivri vidayla bağlamak; (2) olmazsa SG90/MG90S servo kol seti (disk dahil) çok ucuz, ayrıca alınabilir. Önce elindeki kolların fotoğrafı istendi. Gece geç olduğu için montaj ertesi güne bırakıldı.
 
-**hazal (4 Ara, 02:26):** küçük siyah parçanın fotoğrafı: "Bu ne"
+**Taban braketi (4 Ara, 02:26):**
 - Düzeltme: önce "L braket / kamera tutucu" denmişti; daha yakından bakınca bu parça **servo tutucu (taban) braketi**: ortadaki dikdörtgen pencere + kenar, servo gövdesini tutar; uzun delikli ayak kısmı bir tabana (tahta/masa) vidalanır. İlk fotoğraflarda da bir servo bu parçanın içinde duruyordu. Muhtemel kullanım: pan servoyu dik tutan taban. Fotoğrafın köşesinde siyah çift/çarpı servo kolu görünüyor, yani diske alternatif kol mevcut.
 
 #### Sorun 8: Servo kolunun küçük deliklerinden vida geçmiyor (4 Ara, 02:32)
@@ -366,14 +348,16 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
   - FTDI GND → ESP32-CAM GND; FTDI TX → U0R; FTDI RX → U0T (çapraz)
   - ESP32-CAM 5V → + rayı, GND → − rayı
   - Programlama modu: IO0 → GND (yükleme bitince çıkarılır)
-- hazal: "MB kartı ne oluyor bilmiyorum ama siyah kartın arkası böyle" (`adim6b-02-esp32cam-kamera-yuzu.jpeg`). MB = ESP32-CAM'in altına takılan, micro-USB'li programlama kartı (sende yok, FTDI onun işini görecek).
+
+> ℹ️ **Bilgi kutusu: MB kartı.** ESP32-CAM'in altına takılan micro-USB'li programlama kartı. Elde yok, işini FTDI görüyor.
+
 - Bu yüz: kamera konnektörü, microSD yuvası, flaş LED'i ve **pin yazıları** burada. Pin sıraları (standart ESP32-CAM): bir sıra 5V, GND, IO12, IO13, IO15, IO14, IO2, IO4; diğer sıra 3V3, IO16, IO0, GND, VCC, U0R, U0T, GND. Kameranın takılacağı konnektör de bu yüzde (düzeltme: önceki mesajda "üstünde" denmişti).
 
-**hazal (4 Ara, 03:13):** "bağlantıyı ve kalanları yarın yapıcam braketler ve servoları da o zaman birleştiririm sonrasına bakarız. kamera ve braket işi de olunca geriye ne kalıyor"
+**Gün sonu (4 Ara, 03:13):** Bağlantı ve montaj ertesi güne kaldı.
 - Gün sonu durumu: 1, 2, 3a, 4, 5 ✔; 3b servolar bağlı+test ✔, montaj yarına; 6a ✔, 6b bağlantı yarına. Kalanlar: 6c ilk görüntü, 7 veri toplama/etiketleme, 8 Edge Impulse FOMO, 9 modeli ESP32-CAM'e gömme, 10 ESP32'den UART paketi, 11 iki kartı birleştirme, 12 PID ayarı, 13 Python yer istasyonu, 14 ölçümler, 15 demo + rapor, bonus MPU6050.
 
 ### Adım 3b — Pan-tilt kit montajı tamamlandı (4 Ara 2026, akşam)
-- hazal: "Kabloların yeri doğru mu bir de pan tilt kit doğru kurmuş muyum" (fotoğraflar: `adim3b-23-nucleo-pinler.jpeg`, `adim3b-24-breadboard-guc.jpeg`, `adim3b-25-genel-duzen.jpeg`, `adim3b-26-pan-tilt-monte.jpeg`).
+- Kablolar ve pan-tilt montajı kontrol edildi (fotoğraflar: `adim3b-23-nucleo-pinler.jpeg`, `adim3b-24-breadboard-guc.jpeg`, `adim3b-25-genel-duzen.jpeg`, `adim3b-26-pan-tilt-monte.jpeg`).
 - Önceki gece yapamadığı montajı kendi başına bitirdi (Sorun 7–8'in çözümü: ertesi gün dinlenmiş kafayla tekrar denedi).
 - Kontrol: Nucleo'da turuncu sinyaller D11 ve D12'de, sarı kablo D13'ün altındaki GND'de → doğru. Breadboard'da kondansatör ve güç kabloları raylarda; düzen dünkü başarılı testle aynı.
 - Kit: üst servo (pan) kolu U çerçevenin düz yüzüne vidalı; içteki servo (tilt) mili bir yan kola, karşı kolda cıvatalı menteşe; yıldız delikli plaka kamera tarafı. Yapı doğru. Fotoğraf ters tutulmuş: kullanımda pan servo altta olacak (küçük tutucu braketle tabana), tilt çerçevesi üstte.
@@ -385,7 +369,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - hazal: "ben prize takınca hareket edemediler böyle garip sesler çıktı, prizden çıkartınca da garip birkaç ses çıktı"
 - Olası nedenler: (1) mod 4 kodu henüz yüklenmemiş olabilir (mod 1'de servolar zaten durur; ses = yük altında konum tutma), (2) mekanik sıkışma: menteşe cıvatası çok sıkı ya da kol/çerçeve bir yere değiyor → servo zorlanıp vızıldar (uzun sürerse yanar), (3) telefon adaptörü yük altında iki servoya yetmiyor.
 - Teşhis planı: adaptör çekili kalsın; mod 4 yüklendi mi kontrol; menteşe somunu gevşetilip uzun U'nun serbest sallanması kontrolü; tek servo ile ayrı ayrı test.
-- hazal (01:36): "Bu tilt servosundaki çivilerin birisi içte birisi dışta bu sıkıntı yaratıyor olabilir mi, bir de pan ve tilti farklı yere monte etmiş, ikisini karıştırmış olabilirim. U braketler biraz sıkıydı şimdi onları gevşettim"
+- 01:36 Tilt servo vidalarının yönü ve pan/tilt karışmış olabilir mi diye kontrol edildi, U braketler gevşetildi.
 - Değerlendirme: kol braketin içinde, iki vida dışarıdan metalden kola girmiş → doğru bağlantı. Vida yönü tek başına sorun değil; sorun ancak içeri taşan vida ucu dönen servo gövdesine/çerçeveye sürtünürse olur. Pan/tilt karışması mekanik hasar yaratmaz: sadece hangi servonun hangi hareketi yaptığı değişir, D11/D12 turuncu kabloları yer değiştirilerek düzeltilir. U braket menteşesini gevşetmek sıkışmayı gidermek için doğru adım.
 - hazal (01:38): "Şu an elimle çevirince böyle oluyor" — 28 sn video, elle çerçeveyi çeviriyor. Kareler: menteşe gevşetildikten sonra tilt çerçevesi pivot etrafında dönebiliyor.
 - Uyarı: servoyu elle çevirmek (özellikle güç varken) dişlileri zorlar/kırabilir; test elle değil, mod 4 koduyla ve dokunmadan yapılmalı.
@@ -403,8 +387,9 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - hazal (5 Ara, 23:20): kamera şeridini taktı (`adim6b-03-kamera-takildi.jpeg`). Fotoğraf yandan/açılı: şerit konnektöre girmiş görünüyor, lens dışarı bakıyor; kilidin kapalı olduğu bu açıdan net seçilemedi → çekme testi + üstten fotoğraf istendi.
 - ✅ hazal (23:21): "tamam oldu bu adım testten geçti" → kamera şeridi çekme testini geçti. Sırada FTDI jumper 3.3V + kablolar.
 - ✅ hazal (23:23): FTDI jumper 3.3V'a alındı. Sırada FTDI ↔ ESP32-CAM kabloları (GND, TX→U0R, RX→U0T).
-- hazal (23:24): "GND'yi CN11'den alabilir miyim" → Nucleo CN11'deki GND'ler de ortak toprağa bağlı, çalışır; ama FTDI GND'yi doğrudan ESP32-CAM GND'ye bağlamak önerildi (sinyalin referansı en kısa yoldan, kablo karmaşası az). ESP32-CAM'de 3 GND var: biri FTDI, biri IO0 köprüsü, 5V yanındaki de breadboard − rayı için.
-- hazal (23:28): pinout görseliyle "CN6 no 8 alsam" → **DİKKAT:** CN6 pin 8 = **VIN** (GND değil). CN6'da GND pin 6 ve 7. Görselde işaretlediği CN10 pin 20 ve CN7 pin 8 de GND. Yanlış pin (VIN) GND yerine kullanılırsa kısa devre/hasar riski → düzeltildi.
+
+> ℹ️ **Bilgi kutusu: Hangi GND?** Nucleo'daki bütün GND'ler ortak, ama FTDI GND'yi doğrudan ESP32-CAM GND'ye bağlamak en kısa yol. **Dikkat:** CN6 pin 8 GND değil **VIN**. GND pinleri CN6 6–7, CN7 8, CN10 20.
+
 - hazal (23:29): FTDI GND → Nucleo CN7 pin 8 (GND). Geçerli, çünkü Nucleo GND, breadboard − rayı (sarı kablo) ve ESP32-CAM GND'si (adım 4'te − rayına gidecek) ortak toprakta birleşiyor. Not: ESP32-CAM GND'sinin − rayına bağlanması bu yüzden şart.
 - hazal (23:30) Nucleo pinout görselinde bağlanacak yerlerin işaretlenmesini istedi → işaretli görsel hazırlandı: `adim6b-04-nucleo-baglanti-isaretli.png`.
 - hazal (23:34): USB-TTL için takılacak yerlerin çizilmesini istedi → bağlantı şeması çizildi: `adim6b-05-ftdi-esp32cam-baglanti.png` (①TX→U0R ②RX→U0T ③GND ④5V→+ray ⑤GND→−ray ⑥IO0↔GND).
@@ -415,8 +400,8 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 ### Adım 6c — İlk kod yükleme ve kamera testi (5 Ara, 23:47)
 - Test kodu yazıldı: `Desktop\gimbal\esp32cam_test\esp32cam_test.ino` (kopya: `code/esp32/esp32cam_test/`). Kod: PSRAM var mı, kamera başlatılabiliyor mu (GC2145 için RGB565, QVGA), sensör kimliği (PID 0x2145 bekleniyor), saniyede 1 kare alıp boyut + orta piksel değeri yazar.
 - Arduino ayarları: Board "AI Thinker ESP32-CAM", Port = FTDI'ın COM'u, Serial Monitor 115200. Yükleme: IO0-GND köprüsü takılı + RST; yükleme bitince köprü çıkarılıp RST.
-- hazal (23:50): "Bu sağ uçtan bilgisayara takayım mı" → evet, FTDI mini-USB → bilgisayar (önce adaptör, sonra FTDI).
-- hazal (23:55): "pan tilt servolar dönüyorken mi USB-TTL'yi bağlayayım" → Hayır: servolar aynı 5V rayından ani akım çekip voltajı düşürür, ESP32-CAM resetlenebilir (brownout) ve yükleme bozulabilir. Bu adımda Nucleo USB'si çıkarılarak servolar durduruldu. freertos.c mod 1'e (servolar ortada sabit) geri çevrildi; Nucleo'ya sonra yüklenecek.
+
+> ℹ️ **Bilgi kutusu: FTDI'ı bağlama sırası.** Önce adaptör, sonra FTDI mini-USB → bilgisayar. Servolar bu sırada çalışmamalı: aynı 5V rayından ani akım çekip ESP32-CAM'i resetleyebilir (brownout).
 
 #### Sorun 11: FTDI bilgisayarda COM portu olarak görünmüyor (6 Ara, 00:03)
 - Arduino'da sadece COM3 ve COM4 var; FTDI çıkarılınca ikisi de kalıyor → bunlar bilgisayarın kendi portları, FTDI hiç tanınmamış.
@@ -443,14 +428,14 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - 00:37 FTDI GND'si breadboard − rayına taşındı → İLERLEME: "Connected to ESP32 on COM6, Chip type ESP32-D0WDQ6 (rev v1.1), MAC fc:e8:c0:c0:b6:b8". Yani GND sorunu buydu (uçtaki GND pini bağlantısız). Sorun 12 kısmen çözüldü.
 - Ama "Uploading stub flasher..." sırasında "Invalid head of packet (0x65)". 0x65 = 'e' harfi → büyük ihtimalle kart aktarım ortasında yeniden başladı ve açılış yazısı ("ets ...") geldi. Olası sebep: "Connecting..." sonrası RST'ye ikinci kez basmak ya da gerilim düşmesi. Tavsiye: bağlanınca RST'ye dokunma; servo kırmızıları raydaysa çıkar.
 - 00:38 3. deneme (RST'ye ikinci kez basılmadı): bağlandı, stub çalıştı, bootloader + partitions + boot_app0 yazılıp doğrulandı. Ana program (esp32cam_test.ino.bin) yazılırken %7.2'de "No more data to read from the serial port" ile koptu. Yorum: flash yazımı sırasında kart yeniden başladı / bağlantı koptu → en olası sebep anlık güç düşmesi (telefon şarj adaptörü + breadboard + ince jumper'lar) ya da kabloya dokunma/oynama. Tavsiye: yükleme sırasında kablolara dokunma, servo kırmızıları raydaysa çıkar, tekrar dene; tekrarlarsa güç kaynağı değiştirilecek.
-- 00:42 hazal: "ttl aşırı sıcak şu anda yakmış falan olabilir miyim". Hemen her şeyin (FTDI USB + adaptör) çıkarılması istendi. Şüphe: yeni taşınan FTDI GND kablosu yanlışlıkla + rayına (5V) girmiş olabilir → adaptörün 5V'u FTDI'nin GND'sine, oradan ESP32 üzerinden FTDI'nin TX/RX pinlerine akım yolu → ısınma (ve %7'de kopma). Soğuyunca kablo yeri fotoğrafı istendi.
+- 00:42 FTDI aşırı ısındı. Hemen her şeyin (FTDI USB + adaptör) çıkarılması istendi. Şüphe: yeni taşınan FTDI GND kablosu yanlışlıkla + rayına (5V) girmiş olabilir → adaptörün 5V'u FTDI'nin GND'sine, oradan ESP32 üzerinden FTDI'nin TX/RX pinlerine akım yolu → ısınma (ve %7'de kopma). Soğuyunca kablo yeri fotoğrafı istendi.
 - 00:44 hazal: "gözüküyo ama taktığım anda aşşşırı ısınıyor" (COM6 görünüyor ama FTDI takılır takılmaz çok ısınıyor). Hemen çıkarması istendi. Pinlerine hiç kablo takılı değilken de ısınıyorsa FTDI büyük ihtimalle içten hasar görmüş → kullanılmamalı. Yedek plan: Nucleo'nun ST-Link'ini USB-seri çevirici olarak kullanmak (F401'i RST'de tutup D0/D1 üzerinden) ya da yeni FTDI / ESP32-CAM-MB alt kartı.
 - 00:47 hazal: "hiçbir kablo yokken de inanılmaz ısınıyor" → FTDI FT232RL İÇTEN BOZULDU (Sorun 13). Kullanım dışı. Muhtemel sebep: GND kablosu taşınırken + rayına (adaptör 5V) değmesi/girmesi. Ders: kablo taşırken her şeyin fişi çekili olmalı ve kablonun girdiği sütun (kırmızı +/mavi −) kontrol edilmeli.
 - Yedek plan: Nucleo'nun ST-Link sanal COM portunu USB-seri çevirici olarak kullanmak. F401'i RESET'te tut (CN6 RESET → GND), ESP32 U0T → D1 (PA2, ST-Link RX'e gider), U0R → D0 (PA3, ST-Link TX'ten gelir), Nucleo GND → breadboard − rayı. Nucleo 5V raya BAĞLANMAZ. Öncesinde − rayın gerçekten − olduğu fotoğrafla doğrulanacak (Nucleo'yu korumak için).
 - 00:50 hazal: "şu an bana adaptör kablosu zart zurt kullanmadan ucuz parçaların yedekleriyle almam gereken yeni her şeyin listesini robotistandan at". Robotistan alışveriş listesi verildi: FTDI programlama kartı x2, 5V 2A adaptör (5.5x2.1), klemensli DC jak x2, DT-830D multimetre, F-M/F-F/M-M jumper setleri, yedek MG90S, istersen yedek ESP32-CAM (RHYX M21-45). ESP32-CAM-MB alt kartı Robotistan'da bulunamadı.
 - 00:55 hazal ESP32-CAM-MB alt kartını Türk sitelerinde bulmamı istedi. Sonuç: tek başına MB kartı satan stoklu bir Türk mağazası bulunamadı. direnc.net'te "ESP32-CAM + OV2640 + ESP-CAM-MB adaptör" seti var ama tükendi. Görsu Elektronik'te "ESP32-CAM-CH340 Development Board Test Board" (OV2640, ~287 TL + KDV) var; bu isim genelde ESP32-CAM + MB seti için kullanılıyor, fotoğraftan doğrulanmalı. Tek başına MB kartı için AliExpress önerildi.
 - 00:57 hazal Robocombo linki buldu: "ESP32-CAM-MB USB Modül - CH340C - ESP21-CAM Adaptör" (stok 292, CH340C, sadece alt kart). Doğru ürün olarak onaylandı. Not: MB kartı ESP32-CAM'in 5V'unu USB'den verir → servoları ayrı adaptörle beslemeye devam.
-- 01:00 hazal: "bunların olay ne" (5V 2A adaptör + klemensli DC jak). Ne oldukları ve breadboard'a nasıl bağlanacakları detaylı açıklandı.
+- 01:00 5V 2A adaptör ve klemensli DC jakın ne olduğu ve breadboard'a nasıl bağlanacağı incelendi.
 - 01:03 hazal'ın Robocombo sepeti: ESP32-CAM-MB (74 TL) ✓, DT-830D multimetre (153.5 TL) ✓, PL2303 USB-TTL x4 (Windows'ta sahte PL2303HX sürücü sorunu riski → CP2102/CH340 önerildi, 1-2 adet yeter), "Klemens girişli ERKEK DC jak" ✗ (adaptör fişi erkek, DİŞİ jak gerekir; adaptör de sepette yok).
 
 ## 6 Aralık 2026
@@ -458,8 +443,7 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 *Not: Bu notlardaki "Adım 6/7/8", adimlar/README.md sayfasında sırasıyla 9–10, 11 ve 12. bölümlere karşılık geliyor.*
 
 - 13:28 hazal FTDI'ı test etti: TX ile RX'i birleştirip (loopback) Docklight'tan "deneme 1" gönderdi. Sonuç: 14:27:45.352 TX "deneme 1" → 14:27:45.364 RX "deneme 1" (12 ms) ✔; ama 5,5 sn sonra "General I/O error on COM6 – General error while accessing the communication port" ✗.
-- hazal'ın sorusu: "usb ttl mantıken çalışıyor haksız mıyım"
-- Değerlendirme: Kısmen haklı. USB tarafı ve FT232RL'in TX/RX hattı veri taşıyabiliyor. Ama port birkaç saniye sonra koptu ve kart kablosuzken de aşırı ısınıyordu. Bu, çipin içinde bir yerin (muhtemelen 3.3V regülatörü ya da bir pinin koruma diyotu) fazla akım çektiğini gösteriyor. Isınma → çip ya da bilgisayarın USB koruması bağlantıyı kesiyor → I/O hatası. Böyle bir kart ESP32-CAM'e bağlanırsa yükleme yarıda kopar (dünkü %7 kopmasıyla aynı belirti) ve ESP32'ye ya da USB portuna zarar verebilir. Kullanılmaması önerildi; Nucleo köprüsü ya da ESP32-CAM-MB.
+- Değerlendirme: USB tarafı ve TX/RX hattı veri taşıyor, ama port birkaç saniye sonra kopuyor ve kart kablosuzken de ısınıyordu. Bu, çipin içinde bir yerin fazla akım çektiğini gösteriyor. (13:32'deki ikinci testte kopmanın kablo çekilmesinden olduğu anlaşıldı.)
 - 13:32 Düzeltme (hazal): I/O hatası FTDI'dan değil, kabloyu kendisi çektiği için çıkmış. İkinci loopback testinde (`adim9-01-ftdi-loopback.png`) "aaaaaaaaaaaaaa" üç kez gönderildi, üçü de 8–17 ms içinde doğru geri geldi ✔. hazal: "usb ttl ısınıyor ama çalışıyor bence". Sonuç: FT232RL'in veri yolu sağlam, ama kablosuzken bile ısınması anormal akım çektiğini gösteriyor. Karar: gözetimli, kısa bir yükleme denemesi yapılabilir (ısı kontrolü + GND kablosunun − sütununda olduğunun fotoğrafla teyidi). Aynı yerde tekrar koparsa Nucleo köprüsüne geçilecek; köprü şeması hazırlandı.
 - 13:34 hazal: "servo bağlantılarını direkt çıkartıyorum breadboard sadece esp32 cam kod yüklemesi için burada olacak". Servo kabloları (kırmızı/kahverengi/turuncu) ve Nucleo bağlantıları sökülüyor; breadboard'da yalnızca adaptör (+/−), 470 µF kondansatör, ESP32-CAM 5V/GND ve FTDI GND kalacak.
 - 13:46 Sadeleştirilmiş breadboard (`adim9-02-sade-breadboard.jpeg`), adaptör etiketi ve kondansatör kutusu (kullanılan 470 µF 16V). Not: QC3.0 ancak telefon D+/D− hatlarından "pazarlık" yaparsa 9/12V'a çıkar; kesik kablonun veri telleri bantlı ve bağlantısız → çıkış 5V kalır. 16V kondansatör 5V için uygun. Fotoğraf eğik olduğu için kablo sütunları kesin seçilemedi; FTDI GND kablosu breadboard'da görünmüyor → tepeden fotoğraf ve FTDI GND'nin yeri soruldu.
@@ -486,19 +470,23 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - Wi-Fi adı/şifresi hazal tarafından dosyaya yazılacak (şifre sohbete/depoya konmaz).
 
 ### 6 Ara 15:45 — Adım 6 açıklaması istendi
-- hazal: "şimdi u 6. adımda esp32yi bağlarken ne yaptık hangi protokol kullandık kod tam olarak ne yapıyor bunları açıkla bana detaylı ardından adım 7ye geç"
+- Adım 6 ayrıntılı incelendi:
 - Anlatılanlar: FTDI = USB↔UART tercümanı (COM6); UART (TX/RX çapraz, 115200 baud, başlangıç/8 veri/bitiş biti, 3.3V seviye, ortak GND şart); 5V'un breadboard'dan gelme nedeni (Wi-Fi'da 300 mA+, FTDI karşılayamaz) ve 470µF'ın görevi; ROM bootloader + IO0 LOW = indirme modu, RST; esptool adımları (0x1000 bootloader, 0x8000 bölüm tablosu, 0x10000 uygulama, hash doğrulama).
 - Kodda 3 protokol: UART (PC), SCCB (kamera ayar/PID, I2C benzeri), DVP (8 bit paralel görüntü; XCLK/PCLK/VSYNC/HREF). Kod satır satır: kamera config (LEDC→XCLK, RGB565 5-6-5, QVGA, frame buffer PSRAM), esp_camera_init, PID, loop'ta fb_get → orta piksel (120*320+160) → fb_return.
-- hazal: "> kimliğini (PID) okuyor. — anlamadım bu kısmı" → Açıklama: buradaki PID = Product ID (sensörün fabrikada yazılmış ürün numarası; GC2145=0x2145, OV2640=0x26), Adım 5'teki PID kontrolcüsüyle ilgisi yok. Kütüphane bu numarayla hangi kamera olduğunu anlayıp ayarları seçiyor.
-- hazal: "yani biz şu anda saniye başı kare kare görüntüyü kameracadan sccb ile alıp uart ile pcye yolluyoruz ama daha ekranda görmüyoruz mu" → Düzeltme: görüntü DVP (8 paralel hat) ile gelir, SCCB sadece ayar; PC'ye kare değil sadece özet satırı (boyut, orta piksel) UART ile gidiyor. Ekranda görmek Adım 7'de Wi-Fi ile.
-- hazal: "o zaman şu anda kamere bir resmi görüyor bunun piksellerini büyüklüğünü makinenin anlayabileceği birkaç satırda yazıp bunu esp32deki rame dvp ile yolluyor ... bundan sonraki adımda bu satır satır bilgiyi resme bşlgisayrda mı çeviricez" → Düzeltme: kamera tam ham resmi (153600 bayt) DVP ile PSRAM'e verir; özet satırını ESP32'deki kod yazar. Adım 7'de JPEG'e çevirmeyi ESP32 yapar, Wi-Fi ile gönderir, tarayıcı doğrudan gösterir.
-- hazal: "o zaman şu andaki özet olayı sadece test içinde biz normalde uart ile özet değil wifi ile jpeg göndericez jpeg de sadece wifi ile gönderilebiliyor ondan wifi kullanıyoruz" → Özet sadece test, doğru. Ama JPEG UART ile de gider (~15 KB, 115200'de ~1,5 sn/kare); Wi-Fi hız + kablosuzluk + tarayıcı için. Son sistemde görüntü PC'ye gitmez: FOMO ESP32 içinde çalışır, STM32'ye UART ile sadece 12 baytlık koordinat paketi gider. Wi-Fi görüntüsü kontrol ve eğitim fotoğrafı toplamak için.
-- hazal: "he o zman wifi ile resim gönderme oalyı sadece ben kendi pcmde göreyim diye normalde sistem bunu kullanamyacak" → Evet: Wi-Fi görüntüsü geliştirme aracı (fotoğraf toplama, model sonucunu kutuyla görme); son sistemde kapatılabilir.
+
+> ℹ️ **Bilgi kutusu: Sensör PID'i.** Product ID, sensörün ürün numarası (GC2145 = 0x2145). Adım 5'teki PID kontrolcüsüyle ilgisi yok.
+
+> ℹ️ **Bilgi kutusu: Görüntü hangi hattan gelir?** Görüntü DVP (8 paralel hat) ile PSRAM'e gelir, SCCB sadece ayar hattı. PC'ye UART'tan sadece özet satırı gidiyor.
+
+> ℹ️ **Bilgi kutusu: Neden Wi-Fi?** JPEG UART'tan da gider ama yavaş (~1,5 sn/kare). Wi-Fi sadece geliştirme aracı; son sistemde FOMO ESP32 içinde çalışacak, STM32'ye sadece 12 baytlık koordinat paketi gidecek.
 
 ### 6 Ara 16:10 — Adım 7: dosya açma ve ağ sorunu
 - Sorun: File>Open'da "Desktop\gimbal\esp32cam_web\esp32cam_web.ino Yol yok" → göreli yol yazılmıştı; tam yol C:\Users\User\Desktop\gimbal\esp32cam_web\esp32cam_web.ino ile çözüldü.
-- hazal: "şu an ortak ağdayım ve bağlanmka için tarayıcı açma gibi adımlar istiyor kendi ağıma girmem laım mı bunu kullanırken" → Captive portal'lı ortak ağa ESP32 giremez, ayrıca bu ağlar cihazların birbirini görmesini engeller. Çözüm: telefon hotspot'u (2.4 GHz; iPhone'da "Uyumluluğu En Üst Düzeye Çıkar"), ESP32 ve bilgisayar aynı hotspot'a bağlanır.
-- hazal: "benim telefonumda 500 mb kalmış yeter mi buna" → Yeter: ESP32↔PC görüntü trafiği hotspot'un yerel ağında kalır, mobil veri harcamaz. Bilgisayarın kendi internet kullanımı harcar; Windows'ta hotspot bağlantısı "Tarifeli bağlantı" yapılacak.
+
+> ℹ️ **Bilgi kutusu: Ortak ağ neden olmadı?** Captive portal'lı ağa ESP32 giremez ve bu ağlar cihazların birbirini görmesini engeller. Çözüm: telefon hotspot'u (2.4 GHz).
+
+> ℹ️ **Bilgi kutusu: Hotspot mobil veri harcar mı?** ESP32↔PC trafiği yerel ağda kalır, harcamaz. Bilgisayarın kendi interneti harcar, bu yüzden bağlantı "Tarifeli" yapıldı.
+
 - hazal: "Şu an kendi internetimi bilgisayara bağlayamıyorum gözükmğyor" → Hotspot laptopta görünmüyor. Öneriler: Wi-Fi listesi yenile, iPhone'da cihaz adını basitleştir / Uyumluluk, Android'de 2.4 GHz bant + gizli değil; olmazsa USB tethering (ESP32 hotspot'a Wi-Fi ile bağlanır).
 - hazal: "Bağlanıyor diye sonu gelmiyo" → Laptop iPhone hotspot'u "HAZAL KONDAKÇI"da "Ağ gereksinimleri denetleniyor"da takılıyor. Uyumluluğu En Üst Düzeye Çıkar kapalıydı, adda Ç var. Çözüm önerisi: uyumluluğu aç, telefon adını "gimbal" yap, gerekirse eski ağı unut.
 - 16:35 Laptop hotspot'a bağlandı ("Geldi int"; eski kayıt unutulup yeniden bağlanınca). esp32cam_web derlendi (FTDI takılı değilken), 16:43 yüklendi: 1109136 bayt (720376 sıkıştırılmış), 65.5 sn, hash doğrulandı. adim11-01-web-yukleme.png
@@ -507,9 +495,11 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - 17:00 IO0 köprüsü takılıyken RST → "waiting for download" (hazal: "niye böyle duruyo") → köprü çıkarılıp RST ile çözüldü.
 - 17:02 ✅ Sorun 14 çözüldü: ESP32 "HAZAL KONDAKÇI" hotspot'una bağlandı (IP 172.20.10.2). Asıl neden: iPhone "Uyumluluğu En Üst Düzeye Çıkar" kapalıydı (5 GHz). Tarama listesinde hotspot görünmedi (iPhone hotspot'u gizli/talep üzerine yayınlıyor) ama bağlantı oldu. adim11-02-wifi-baglandi.png
 - 17:05 ✅ İLK CANLI GÖRÜNTÜ tarayıcıda (adim11-04-ilk-canli-goruntu.png). Görüntü pembe-beyaz ve bulanık: yakın nesne / lens filmi / renk sırası kontrol ediliyor.
-- hazal: "görüntü net geliyor sace biraz yavaş" → Beklenen: GC2145'te JPEG yazılımla (frame2jpg) yapılıyor + hotspot gecikmesi. Son sistemde JPEG/Wi-Fi yok, FOMO küçük kareye bellekte bakar → etkilemez. Opsiyon: kalite düşür / 160x120. Renk ve yön kontrolü soruldu.
+
+> ℹ️ **Bilgi kutusu: Görüntü neden yavaş?** GC2145'te JPEG yazılımla yapılıyor. Son sistemde JPEG ve Wi-Fi olmadığı için takibi etkilemez.
+
 - hazal: "serial port da okey" → Akış 2.1–4.3 kare/sn (adim11-05-akis-hizi.png). Renk/yön kontrolü bekleniyor.
-- hazal: "adım 7de ne yaptığımızı detaylıca açıkla tarayıcıya bağlanma olayını da açıkla" → Anlatıldı: 2.4/5 GHz, captive portal + istemci izolasyonu, yerel ağ/IP/DHCP (telefon 172.20.10.1, ESP32 172.20.10.2), port 80, HTTP GET /, HTML, /stream MJPEG (multipart/x-mixed-replace), http vs https uyarısı; kod parça parça (STA modu, setSleep, tarama, sadeceAscii, server.on yönlendirmeleri, frame2jpg kalite 80/70, free(jpg) bellek sızıntısı, fps ölçümü), hız sınırının frame2jpg'den gelmesi.
+- Adım 7 ayrıntılı incelendi: 2.4/5 GHz, captive portal, IP/DHCP, port 80, HTTP GET, MJPEG, http uyarısı, kodun bölümleri ve hız sınırının frame2jpg'den gelmesi.
 - 17:15 hazal: "bunları da adım adım yerine ileride koyacaksın sende kalsın" → İleride depodaki adimlar/README.md'ye (Adım 6c/7) eklenmek üzere saklandı: adim11-03-baglandi-ip.png (Baglandi! 172.20.10.2) ve adim11-06-canli-goruntu.gif (canlı akış ekran kaydı). Depo güncellenirken bunlar eklenecek.
 
 ### 6 Ara 17:16 — Adım 8 başlangıcı: veri toplama
