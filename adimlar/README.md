@@ -371,9 +371,7 @@ Bir sonraki denemede FTDI çok ısındı. Pinlerine hiçbir kablo takılı deği
 
 FTDI tarafında: kahverengi **en sağdaki GND**'de, yeşil **TX**, mavi **RX**, jumper **3.3V**'ta. DTR, VCC ve CTS boş.
 
-*Sorduğum soru:* "rx u0r tx u0r di mi" → Hayır, kablolar **çapraz** bağlanır. FTDI **TX → U0R**, FTDI **RX → U0T**. Bir cihazın "ağzı" (TX), diğerinin "kulağına" (RX) gider.
-
-*Sorduğum soru:* "En sağdaki gnd mi en soldaki gnd mi kullanmalıyım" → FTDI'ın alt sırasında en sağdaki pin GND (sıra: DTR, RX, TX, VCC, CTS, GND).
+> ℹ️ **Bilgi kutusu: TX ve RX çapraz bağlanır.** FTDI **TX → U0R**, FTDI **RX → U0T**. Bir cihazın "ağzı" (TX) diğerinin "kulağına" (RX) gider. FTDI'ın GND'si alt sıradaki en sağ pin (sıra: DTR, RX, TX, VCC, CTS, GND).
 
 | | |
 |---|---|
@@ -381,13 +379,13 @@ FTDI tarafında: kahverengi **en sağdaki GND**'de, yeşil **TX**, mavi **RX**, 
 
 <img src="adim9-04-sade-kablolama.jpeg" alt="FTDI bağlantısı" width="420">
 **Yükleme sırası** (bunu her yüklemede uyguluyorum):
-1. Kodu FTDI takılı değilken **✓ (Verify)** ile derle. *Sorduğum soru:* "compile giderken ftdi esp32 bağlı olcak mı" → Hayır. Derleme sadece bilgisayarda yapılan bir çeviri, karta hiçbir şey gönderilmiyor.
+1. Kodu FTDI takılı değilken **✓ (Verify)** ile derle. Derleme sadece bilgisayarda yapılan bir çeviri, karta bir şey gönderilmiyor.
 2. **IO0–GND köprüsünü** tak.
 3. Adaptörü prize, sonra FTDI'ı bilgisayara tak. Port: **COM6**.
 4. ESP32'de **RST'ye bir kez** bas, hemen **Upload**'a bas. "Connected" yazınca hiçbir şeye dokunma.
 5. "Hard resetting via RTS pin" yazınca köprüyü çıkar ve **RST**'ye bas. Kod çalışmaya başlar.
 
-*Sorduğum soru:* "aradaki mor kabloyu esp 32 ve ttl bağlıyken çekebilir miyim" → Evet. ESP32, IO0 pinine sadece açılış anında bakıyor. Çalışırken çekmek zarar vermez.
+> ℹ️ **Bilgi kutusu: IO0 köprüsü.** ESP32 IO0 pinine sadece açılış anında bakıyor. Bu yüzden köprüyü kart çalışırken çıkarmak zarar vermez.
 
 **Sonuç:**
 ```
@@ -419,34 +417,19 @@ Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
 
 ![İlk kareler](adim10-01-ilk-kareler.png)
 
-### Bu adımı anlamak için sorduğum sorular
+> ℹ️ **Bilgi kutusu: ESP32'ye nasıl bağlandık?**
+> **FTDI**, bilgisayarın USB'sini ESP32'nin anladığı **UART**'a çeviren bir tercüman (Windows'ta **COM6**). UART iki kabloyla çalışır: **TX** (gönder) ve **RX** (al). Saat kablosu yok, iki taraf hızda önceden anlaşıyor (**115200 baud**). Sinyaller GND'ye göre ölçüldüğü için **ortak GND** şart. ESP32'nin içindeki **bootloader** her açılışta IO0'a bakıyor. IO0 GND'deyse UART'tan yeni program bekliyor.
 
-**"6. adımda ESP32'yi bağlarken ne yaptık, hangi protokolü kullandık?"**
-- **FTDI**, bilgisayarın USB dilini ESP32'nin anladığı **UART** diline çeviren bir tercüman. Windows'ta bu yüzden **COM6** olarak görünüyor.
-- **UART** (seri haberleşme) iki veri kablosu kullanır: **TX** (gönder) ve **RX** (al). Saat kablosu yoktur, iki taraf önceden hızda anlaşır (**115200 baud** = saniyede 115200 bit). Her bayt 1 başlangıç biti, 8 veri biti ve 1 bitiş bitiyle gider. ESP32'nin pinleri 3.3V olduğu için jumper 3.3V'ta. "1" ve "0" GND'ye göre ölçüldüğü için **ortak GND** şart. Hata 12'nin sebebi de buydu.
-- **Neden güç breadboard'dan?** ESP32, Wi-Fi açıkken 300 mA'den fazla akım çekebilir. FTDI'ın 3.3V çıkışı bunu karşılayamaz. **470 µF kondansatör** ani akım çekişlerinde gerilimin düşmesini engelleyen küçük bir depo.
-- **Bootloader:** ESP32'nin içinde fabrikadan gelen, silinemeyen küçük bir program. Her açılışta IO0 pinine bakar. IO0 GND'ye bağlıysa "indirme modu"na geçer ve UART'tan yeni program bekler. Boştaysa hafızadaki programı çalıştırır.
-- **Upload'da olanlar:** Kod makine diline çevriliyor (**derleme**). **esptool** programı bootloader ile bağlantı kuruyor ve hafızaya sırasıyla ikinci aşama bootloader'ı (0x1000), bölüm tablosunu (0x8000) ve uygulamayı (0x10000) sıkıştırarak yazıyor. Son olarak hash ile doğruluyor.
+> ℹ️ **Bilgi kutusu: Kameradaki 3 protokol**
+> | Protokol | Nerede | Ne taşıyor |
+> |---|---|---|
+> | UART | ESP32 ↔ bilgisayar | Serial Monitor yazıları |
+> | SCCB (I2C benzeri) | ESP32 ↔ kamera | Ayarlar ve sensör kimliği |
+> | DVP (8 bit paralel) | Kamera → ESP32 | Görüntünün kendisi |
 
-**Kodda aslında 3 protokol çalışıyor:**
-| Protokol | Nerede | Ne taşıyor |
-|---|---|---|
-| UART | ESP32 ↔ bilgisayar | Serial Monitor yazıları |
-| SCCB (I2C benzeri) | ESP32 ↔ kamera ayar hattı | Ayarlar ("320x240 çek") ve sensör kimliği |
-| DVP (paralel) | Kamera → ESP32 | Görüntünün kendisi, 8 kablodan aynı anda 1 bayt |
+> ℹ️ **Bilgi kutusu: Sensör PID'i.** Buradaki PID, Adım 5'teki PID kontrolcüsü değil. **Product ID**, yani sensörün ürün numarası (GC2145 için 0x2145). Kütüphane bunu SCCB'den okuyup kameraya uygun ayarları seçiyor.
 
-Kameranın pinleri: D0–D7 (veri), **XCLK** (ESP32'nin kameraya verdiği 20 MHz saat), **PCLK** ("bu bayt geçerli"), **VSYNC** ("yeni kare"), **HREF** ("satır geliyor"), **SIOD/SIOC** (SCCB), **PWDN** (uyut/uyandır).
-
-**"Kimliğini (PID) okuyor kısmını anlamadım."**
-Buradaki PID, Adım 5'teki **PID kontrolcüsü değil**. **Product ID**, yani sensörün fabrikada belleğine yazılmış ürün numarası. GC2145 için 0x2145, OV2640 için 0x26. Kütüphane bu numarayı SCCB'den okuyup hangi kamera olduğunu anlıyor ve ona uygun ayarları yüklüyor. İkisinin sadece kısaltması aynı.
-
-**"Yani görüntüyü kameradan SCCB ile alıp UART ile PC'ye yolluyoruz ama ekranda görmüyoruz mu?"**
-İki düzeltme:
-1. Görüntü SCCB ile değil, **DVP** ile geliyor. SCCB sadece ayar hattı.
-2. PC'ye görüntünün kendisi gitmiyor. Kamera resmin **tamamını** (153600 bayt) ESP32'nin belleğine (**PSRAM**) veriyor. **ESP32'deki kodumuz** bu resme bakıp sadece bir özet satırı (boyut, orta piksel) yazıyor ve UART ile gönderiyor.
-
-**"Bu özet sadece test mi? JPEG sadece Wi-Fi ile mi gönderilebiliyor?"**
-Özet sadece bir test. JPEG UART ile de gönderilebilir ama yavaş olur: bir kare yaklaşık 15 KB ve 115200 baud'da yaklaşık 1,5 saniye sürer. Wi-Fi'ı hız, kablosuzluk ve tarayıcının JPEG'i kendiliğinden göstermesi için seçtik.
+> ℹ️ **Bilgi kutusu: Görüntü nereye gidiyor?** Kamera karenin tamamını ESP32'nin belleğine (**PSRAM**) veriyor. Bilgisayara UART'tan sadece kısa bir özet satırı gidiyor. Bir JPEG kareyi UART'tan göndermek ~1,5 saniye sürerdi, bu yüzden görüntüyü görmek için Wi-Fi kullandık.
 
 **Önemli:** Projenin son halinde görüntü bilgisayara **gitmeyecek**. Yapay zekâ modeli (FOMO) ESP32'nin içinde çalışacak. STM32'ye UART ile sadece hedefin koordinatlarını taşıyan **12 baytlık** protokol paketi gidecek. Wi-Fi görüntüsü sadece benim kontrol etmem ve eğitim fotoğrafı toplamam için bir araç.
 
@@ -499,12 +482,11 @@ Buradaki PID, Adım 5'teki **PID kontrolcüsü değil**. **Product ID**, yani se
 **Sorun: Dosya açılamadı ("Yol yok").** File → Open'a sadece `Desktop\gimbal\...` yazmıştım. *Çözüm:* Tam yolu yazmak: `C:\Users\User\Desktop\gimbal\esp32cam_web\esp32cam_web.ino`.
 
 **Sorun: Bulunduğum yerdeki ortak ağ kullanılamadı.**
-*Sorduğum soru:* "şu an ortak ağdayım ve bağlanmak için tarayıcı açma gibi adımlar istiyor, kendi ağıma girmem lazım mı?"
 - Bağlandıktan sonra tarayıcıda giriş sayfası açan ağlara **captive portal** deniyor. ESP32'nin tarayıcısı olmadığı için bu sayfayı geçemez.
 - Ortak ağlar güvenlik için cihazların birbirini görmesini de engelliyor (**istemci izolasyonu**). ESP32 bağlansa bile bilgisayar ona ulaşamazdı.
 - *Çözüm:* Telefonun **hotspot'u**. ESP32 ve bilgisayar aynı hotspot'a bağlanıyor.
 
-*Sorduğum soru:* "Telefonumda 500 MB kalmış, yeter mi?" → Yeter. ESP32 ile bilgisayar arasındaki görüntü trafiği hotspot'un yerel ağında kalıyor, mobil veri harcamıyor. Veriyi sadece bilgisayarın kendi internet kullanımı harcıyor. Windows'ta bu bağlantıyı **"Tarifeli bağlantı"** yaparak büyük güncellemeleri durdurdum.
+> ℹ️ **Bilgi kutusu: Hotspot mobil veri harcar mı?** ESP32 ile bilgisayar arasındaki görüntü trafiği hotspot'un yerel ağında kalıyor, mobil veri harcamıyor. Bilgisayarın kendi internet kullanımı harcıyor. Bunun için Windows'ta bağlantı **"Tarifeli bağlantı"** yapıldı.
 
 **Sorun: Bilgisayar hotspot'a bağlanamadı ("Bağlanıyor... Ağ gereksinimleri denetleniyor" ekranında takıldı).** Hotspot'un adında Türkçe "Ç" harfi vardı ve "Uyumluluğu En Üst Düzeye Çıkar" ayarı kapalıydı. Eski kaydı unutup yeniden bağlanınca bilgisayar internete bağlandı.
 
@@ -518,40 +500,26 @@ HATA: Wi-Fi'a baglanamadi. Ag adi/sifre dogru mu? Ag 2.4 GHz mi?
 - *Teşhis için koda eklenenler:*
   - Bağlanmadan önce görülen bütün ağların listesi (aranan ağın yanına `<-- BU` yazılıyor) ve hata durumunda **durum kodu** (1 = ağ bulunamadı, 4 = şifre reddedildi).
   - Telefonun adını değiştiremedim, ağ adında "Ç" kaldı. Telefon bu harfi koddakinden farklı baytlarla yazıyor olabilir diye, Türkçe harfleri yok sayarak karşılaştıran bir `sadeceAscii()` fonksiyonu eklendi.
-- *Çözüm:* Telefonda Uyumluluk ayarını **açmak**. Sonuç:
-```
-Ag taraniyor...
-  1) [FiberHGW_AI1192_2.4GHz]  sinyal -73 dBm  kanal 8
-  ...
-Aranan ag adi: [HAZAL KONDAKÇI] (15 bayt)
-Wi-Fi'a baglaniyor......
-Baglandi!
-Tarayiciya bunu yaz:  http://172.20.10.2
-```
+- *Çözüm:* Telefonda Uyumluluk ayarını **açmak**. Kodu yükledim ve ESP32 bağlandı:
+
+| | |
+|---|---|
+| ![Kod yükleme](adim11-01-web-yukleme.png) Kodun yüklenmesi (1,1 MB, 65 saniye) | ![Wi-Fi bağlandı](adim11-02-wifi-baglandi.png) Serial port: ağ taraması ve "Baglandi!" |
+
+<img src="adim11-03-baglandi-ip.png" alt="Serial port: IP adresi" width="420">
+
 iPhone hotspot'u kendini sürekli duyurmadığı için tarama listesinde çıkmadı, ama adını bilen cihaz bağlanabiliyor.
 
 **Küçük sorun: "waiting for download".** IO0 köprüsü hâlâ takılıyken RST'ye bastığımda ekranda `boot:0x3 (DOWNLOAD_BOOT ...) waiting for download` yazdı. Kart bootloader'da yeni kod bekliyordu. *Çözüm:* Yükleme bitince köprüyü çıkarıp RST'ye basmak.
 
-| | |
-|---|---|
-| ![Kod yükleme](adim11-01-web-yukleme.png) 1,1 MB'lık kod 65 saniyede yüklendi | ![Wi-Fi bağlandı](adim11-02-wifi-baglandi.png) Ağ taraması ve bağlantı |
+### 11c. Sonuç: canlı görüntü
 
-![IP adresi](adim11-03-baglandi-ip.png)
+> ℹ️ **Bilgi kutusu: Tarayıcı ESP32'ye nasıl bağlanır?**
+> Hotspot küçük bir yerel ağ kuruyor ve cihazlara **IP adresi** veriyor (ESP32: **172.20.10.2**). Tarayıcıya `http://172.20.10.2` yazınca tarayıcı ESP32'nin **80. portundaki** web sunucusuna "bana ana sayfayı ver" (**HTTP GET**) diyor, ESP32 de bir HTML sayfası gönderiyor. Canlı görüntüde (**MJPEG**) ESP32 bağlantıyı açık tutup art arda JPEG gönderiyor, tarayıcı da her yenisini öncekinin yerine koyuyor. "Güvenli değil" uyarısı şifresiz **http** kullanıldığı için çıkıyor.
 
-### 11c. Tarayıcı ESP32'ye nasıl bağlanıyor?
+Görüntü tarayıcıya net geldi, saniyede **2–4 kare**.
 
-*Sorduğum soru:* "Adım 7'de ne yaptığımızı ve tarayıcıya bağlanma olayını detaylıca açıkla."
-- **Yerel ağ ve IP:** Hotspot'u açınca telefon küçük bir yerel ağ kurdu. Her cihaza bir **IP adresi** (kapı numarası) verdi: telefon 172.20.10.1, ESP32 **172.20.10.2**. Adresleri dağıtan sisteme **DHCP** deniyor.
-- **Port:** Bir cihazdaki farklı hizmetlerin kapı numarası. Web sayfaları standart olarak 80. porttan sunuluyor.
-- **HTTP:** Tarayıcıya `http://172.20.10.2` yazınca tarayıcı "GET /" isteği gönderiyor ("bana ana sayfayı ver"). ESP32'deki web sunucusu da bir **HTML** sayfası döndürüyor.
-- **MJPEG:** Sayfadaki resim `/stream` adresini istiyor. ESP32 bu isteğe tek bir resim göndermek yerine bağlantıyı açık tutup art arda JPEG gönderiyor. Tarayıcı her yeni JPEG'i öncekinin yerine koyduğu için görüntü video gibi akıyor.
-- **"Güvenli değil" uyarısı:** **https** (şifreli bağlantı) yerine **http** kullandığımız için çıkıyor. Kendi özel ağımızda bu bir sorun değil.
-
-**Sonuç:** Görüntü tarayıcıya geldi, net. Saniyede **2–4 kare**.
-
-*Sorduğum soru:* "Görüntü net geliyor, sadece biraz yavaş." → Bu beklenen bir durum. GC2145 JPEG yapamadığı için her kareyi işlemci yazılımla sıkıştırıyor ve en çok zaman burada gidiyor. JPEG'i kendisi yapabilen OV2640'ta bu hız 15–25 kare/sn olur. Bu yavaşlık takibi etkilemeyecek, çünkü son sistemde JPEG ve Wi-Fi yok: model küçük bir kareye (örneğin 96x96) doğrudan bellekte bakacak.
-
-*Sorduğum soru:* "Wi-Fi ile resim gönderme olayı sadece ben kendi PC'mde göreyim diye, normalde sistem bunu kullanmayacak?" → Evet. Bu bir geliştirme aracı: fotoğraf toplamak ve ileride modelin hedefi doğru bulup bulmadığını görmek için. Bitmiş sistemde Wi-Fi kapatılabilir.
+> ℹ️ **Bilgi kutusu: Neden yavaş, sorun olur mu?** GC2145 JPEG yapamadığı için her kareyi işlemci yazılımla sıkıştırıyor ve zamanın çoğu burada gidiyor. Bu takibi etkilemeyecek: Wi-Fi görüntüsü sadece fotoğraf toplamak ve kontrol etmek için bir geliştirme aracı. Son sistemde model küçük bir kareye doğrudan bellekte bakacak, JPEG ve Wi-Fi kullanılmayacak.
 
 | | |
 |---|---|
@@ -583,7 +551,7 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
   - Akış döngüsü artık veri gönderilemediği anda (`client.write` eksik yazınca) duruyor.
 - *Ders:* Bu kodlarda dosyayı Arduino'da kapatıp yeniden açmak gerekiyor, yoksa dışarıdan yapılan değişiklik görünmüyor.
 
-*Sorduğum soru:* "Görüntüyü ekranda görmek ile kaydetmek neden aynı anda olmadı?" → Arduino'daki `WebServer` aynı anda **tek bir isteğe** cevap veriyor. Canlı akış (MJPEG) **hiç bitmeyen** bir istek: sunucu `/stream`'e girince sonsuz döngüde kare göndermeye devam ediyor. Bu yüzden `/kayit` isteği kuyrukta bekledi ve **zaman aşımına (timeout)** uğradı. Tek kasiyerli bir market gibi: Kasiyer bir müşteriyle sonsuza kadar uğraşırsa arkadaki kimse ödeme yapamaz. Çözümde akış yerine her ~50 ms'de bir **tek fotoğraf** (`/foto`) isteniyor. Her istek hemen bittiği için sunucu her fotoğraftan sonra serbest kalıyor, Kaydet isteği de araya girebiliyor.
+> ℹ️ **Bilgi kutusu: Tek kasiyerli market.** `WebServer` aynı anda tek bir isteğe bakıyor. Bitmeyen bir akış, kasiyeri sonsuza kadar meşgul eden bir müşteri gibi, arkadaki istekler zaman aşımına uğruyor. Kısa `/foto` istekleri ise her seferinde sırayı boşaltıyor.
 
 **Sonuç:** Kaydet ile 13 deneme fotoğrafı (her biri 8–13 KB) İndirilenler'e indi. Bu fotoğraflar sadece aracı denemek içindi, gerçek hedef değildi. **Eğitimde kullanılmayacak.**
 
@@ -609,7 +577,7 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
 
 <img src="adim13-01-veri-ilk-tur.jpg" alt="İlk tur fotoğraflarından bir bölüm" width="640">
 
-*Sorduğum soru:* "Bu görüntüler nasıl?" → Top üç farklı arka planda (duvar, kot, mor kumaş) net ayrılıyordu, bu iyiydi. Ama dört eksik vardı:
+Top üç farklı arka planda (duvar, kot, mor kumaş) net ayrılıyordu. Ama dört eksik vardı:
 1. **Neredeyse her karede elim vardı.** Model "top = yanında el olan şey" diye öğrenebilirdi ve masadaki tek başına topu bulamazdı.
 2. **Çok yakın karelerde top aşırı pozlanmıştı.** Top bembeyaz olmuş ya da kadrajdan taşmıştı. Bu kareler modele yanlış bilgi verirdi.
 3. **Uzaktan çekim azdı.** Uzaktaki küçük topu tanıması için uzak kareler de lazım.
@@ -708,9 +676,9 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 **Toplam:** Renk kuralının çizdiği kutulardan **21'i** elle düzeltildi. Son durumda **158 fotoğrafta `top` kutusu** var, **9 fotoğraf** topsuz sahne. *Ders:* Test grubundaki etiketler de eğitim grubundakiler kadar önemli. Sınavın cevap anahtarı yanlışsa, modelin aldığı not da yanlış olur.
 
-*Sorduğum soru:* "Burada araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor, değil mi?" → **Çalışan sistem tam otonom olacak.** Benim araya girdiğim yer sadece **eğitim verisinin hazırlanması**. Cevap anahtarı bir kez, bilgisayarda hazırlanıyor ve doğru olması için insan kontrolünden geçiyor. Buna **human-in-the-loop (döngüde insan) etiketleme** deniyor ve sektörde standart bir yöntem: otomatik araç taslak çıkarır, insan düzeltir. Eğitim bittikten sonra ESP32 kimseye sormadan topu bulacak, STM32 de servoları kendisi çevirecek.
+> ℹ️ **Bilgi kutusu: İnsan kontrolü sistemi otonom olmaktan çıkarır mı?** Hayır. İnsan sadece **eğitim verisinin** hazırlanmasında, bir kez devreye giriyor (**human-in-the-loop etiketleme**: araç taslak çıkarır, insan düzeltir). Eğitilmiş sistem çalışırken kimseye sormadan topu bulacak, servoları da kendisi çevirecek.
 
-*Sorduğum soru:* "Renk kuralı varken neden yapay zekâ?" → Renk kuralı kırılgan. Bu adımda gördüğüm gibi, beyaza kayan topu kaçırıyor. Yeşil bir kalem ya da yeşil bir duvar da onu kandırabilir. Kural sadece **cevap anahtarını hazırlamaya yardım ediyor**. Model ise renge ek olarak **şekil, doku ve çevreye** birlikte bakmayı öğreniyor. Bu yüzden daha sağlam olması bekleniyor.
+> ℹ️ **Bilgi kutusu: Renk kuralı varken neden yapay zekâ?** Renk kuralı kırılgan: beyaza kayan topu kaçırıyor, yeşil bir eşya onu kandırabiliyor. Kural sadece cevap anahtarını hazırlamaya yardım ediyor. Model ise renk, şekil ve çevreye birlikte bakmayı öğreniyor.
 
 **Beyaza kaymanın önüne geçmek için plan:**
 1. **Kamera pozlaması:** GC2145'in otomatik pozlaması parlak sahnede fazla ışık alıyor. ESP32 kodunda pozlama hedefi (AE seviyesi) düşürülebilir. Böylece top beyaz değil, yeşil görünür. Bu hem veriyi hem de çalışan sistemi düzeltir.
@@ -724,71 +692,27 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 ## 15. Edge Impulse ve FOMO: eğitime hazırlık
 
-**Edge Impulse**, küçük cihazlar için yapay zekâ modelini tarayıcıdan eğitmeyi sağlayan bir site. Ağır hesapları kendi sunucularında yapıyor. Sonunda ESP32'ye yüklenebilen küçük bir **Arduino kütüphanesi** veriyor.
+**Edge Impulse**, küçük cihazlar için yapay zekâ modelini tarayıcıdan eğitmeyi sağlayan bir site. Sonunda ESP32'ye yüklenebilen bir **Arduino kütüphanesi** veriyor.
 
-**Genel akış:** `fotoğraf topla → etiketle → impulse kur → eğit → test et → ESP32'ye yükle`
+**Proje ayarları:**
+- **Hedef cihaz: Espressif ESP-EYE.** ESP32-CAM ile aynı çipi kullanıyor. Bu sayede modelin kartta ne kadar hızlı çalışacağı ve ne kadar RAM kullanacağı tahmin edilebiliyor.
+- **Etiketleme yöntemi: Bounding boxes (object detection).**
+- **133 eğitim / 34 test fotoğrafı.** Model test fotoğraflarını eğitimde görmüyor, sonda onlarla sınanıyor.
+- Yükleme ve etiketleme Edge Impulse API'si ile yapıldı. **API anahtarı** projeye tam erişim veren bir şifre, bu yüzden koda ve depoya yazılmadı, gizli bir ortam değişkeninde tutuluyor.
 
-### 15a. Proje ayarları
-- **Hedef cihaz (target): Espressif ESP-EYE (ESP32 240 MHz).** ESP-EYE, ESP32-CAM ile aynı çipi kullanan bir kart. Bu seçim sayesinde Edge Impulse modelin bizim kartta kaç milisaniyede çalışacağını ve ne kadar RAM kullanacağını hesaplayabiliyor.
-- **Etiketleme yöntemi: Bounding boxes (object detection).** Projede başta tek etiket (single label) seçiliydi, nesne tespitine çevrildi.
-- **Eğitim/test ayrımı:** 167 fotoğrafın **133'ü eğitim, 34'ü test** (yaklaşık %80/%20). Toplu ve topsuz fotoğraflar iki gruba orantılı dağıldı. Model test fotoğraflarını eğitimde hiç görmüyor. Sonda o fotoğraflarla "sınav" yapılıyor. Böylece modelin gerçekten öğrenip öğrenmediği, yoksa ezberleyip ezberlemediği anlaşılıyor.
-- Dosya adlarındaki boşluk ve parantezler sadeleştirildi (`hedef_001 (1).jpg` → `hedef_001_1`).
-
-### 15b. API anahtarı
-Yükleme ve etiketleme işlemleri Edge Impulse'ın **API**'si üzerinden yapıldı. API, programların bir siteyle konuştuğu kapı. Sitede fareyle yapılan işler (fotoğraf yüklemek, kutu çizmek, eğitimi başlatmak) komutlarla da yapılabiliyor.
-
-**API anahtarı (API key)** o kapının şifresi. Admin anahtarına sahip biri, giriş yapmadan projede her şeyi yapabilir: verileri silebilir, modeli değiştirebilir.
-- Anahtar **Dashboard → Keys** sekmesinden oluşturuldu.
-- Sohbete, koda ve GitHub'a **yazılmadı**. Bu depo herkese açık. Wi-Fi şifresini koymadığım gibi anahtarı da koymuyorum.
-- Sadece gizli bir **ortam değişkenine** (`EI_API_KEY`) konuldu.
-- Sızdığından şüphelenirsem Keys sekmesinden silip yenisini oluşturabilirim. Eski anahtar o anda geçersiz olur.
-
-### 15c. Impulse tasarımı
-"Impulse", Edge Impulse'ta "fotoğrafı al, hazırla, modele ver" zincirinin adı. Üç bloktan oluşuyor:
-
-**1) Giriş bloğu: 96x96, Squash**
-- 320x240 kare **96x96**'ya küçültülüyor. ESP32'de yaklaşık 520 KB RAM var. 320x240 renkli bir kare tek başına ~230 KB tutuyor, 96x96 ise ~27 KB. Piksel azaldıkça hesap da azalıyor ve model hızlanıyor.
-- **Squash (sıkıştır):** 4:3 resim kareye basılıyor, top biraz oval görünüyor. Kırpma (crop) seçilseydi kenardaki top kesilip kaybolurdu. Eğitimde ve cihazda aynı işlem yapıldığı için model buna alışıyor.
-
-**2) İşleme bloğu: Image, RGB**
-- Pikseller 0–255'ten 0–1 arasına ölçekleniyor (**normalizasyon**), bu da modelin daha kolay öğrenmesini sağlıyor.
-- **RGB** seçildi, çünkü topun en güçlü ipucu rengi. Gri tonlama seçilseydi yeşil top gri bir lekeye dönüşürdü.
-- Modele 96 × 96 × 3 = **27.648 sayı** giriyor.
-
-**3) Öğrenme bloğu: FOMO (MobileNetV2 0.35)**
-
-### 15d. CNN ile bağlantısı: FOMO bir CNN
-**CNN (Convolutional Neural Network, evrişimli sinir ağı)** resimler için yapılmış bir yapay zekâ türü.
-- **Filtre (kernel):** 3x3'lük küçük bir sayı tablosu. Resmin üzerinde kayarak her yere bakıyor ("burada dikey kenar var mı?", "yeşil bölge var mı?"). Bu kaydırma işlemine **evrişim (convolution)** deniyor.
-- **Katmanlar:** İlk katmanlar basit şeyler buluyor (kenar, renk geçişi). Sonrakiler bunları birleştiriyor (kavis, daire, "yuvarlak yeşil bir şey").
-- **Ağırlıklar (weights):** Filtrelerin içindeki sayılar. **Eğitim = bu sayıları ayarlamak.** Model tahmin yapıyor, etiketle karşılaştırıyor, hata ne kadar büyükse ağırlıkları o yönde biraz düzeltiyor. Hatayı ölçen formüle **loss (kayıp)**, düzeltme yöntemine **backpropagation (geri yayılım)** deniyor.
-- **MobileNetV2:** Telefonlar için tasarlanmış hafif bir CNN. **0.35** genişlik çarpanı: her katmanda normal sürümün %35'i kadar filtre var. Bu sayede ESP32'ye sığıyor.
-- **Transfer öğrenme (transfer learning):** MobileNetV2 daha önce milyonlarca genel fotoğrafla eğitilmiş, yani kenar ve şekil görmeyi zaten biliyor. Biz sadece "yeşil top"a uyarlıyoruz. 167 fotoğrafın yetmesinin sebebi bu. Sıfırdan eğitmek on binlerce fotoğraf isterdi.
-
-### 15e. FOMO'nun farkı: kutu değil, ızgara
-Klasik nesne tespit modelleri (YOLO, SSD) her nesne için kutunun 4 sayısını tahmin ediyor. Bu ağır bir iş ve ESP32'ye sığmıyor. **FOMO (Faster Objects, More Objects)** işi basitleştiriyor:
-- MobileNetV2'yi ortadan kesiyor. O noktada 96x96 resim **12x12'lik** bir haritaya inmiş oluyor (96 ÷ 8). Her hücre resimde 8x8 piksellik bir bölgeye karşılık geliyor.
-- Her hücre için tek bir soru soruluyor: **"Bu hücre top mu, arka plan mı?"** Cevap bir olasılık.
-- Eğitimde çizdiğim kutular otomatik olarak **merkez noktalarına** çevriliyor. Topun merkezi hangi hücredeyse o hücrenin cevabı "top" oluyor.
-- Cihazda bir **ısı haritası** çıkıyor ve top olan hücreler yanıyor. Bu hücrelerin **ağırlık merkezi (centroid)** topun x, y koordinatını veriyor.
-- Gimbal için tek gereken bilgi bu: "Top ekranın merkezinden ne kadar uzakta?" Bu x, y değerleri 12 baytlık paketle STM32'ye gidecek, PID de servoları çevirecek.
-- Bir incelik: 144 hücrenin çoğu arka plan, top ise birkaç hücre. Model "her yere arka plan de" diye hile yapabilir. FOMO bunu önlemek için top hücrelerindeki hatayı çok daha ağır cezalandırıyor (**ağırlıklı kayıp**).
-
-### 15f. Eğitim ayarları ve anlamları
-| Ayar | Değer | Anlamı |
+**Impulse (fotoğraftan sonuca giden zincir):**
+| Blok | Seçim | Neden |
 |---|---|---|
-| Training cycles (epoch) | 60 | Model bütün eğitim fotoğraflarını 60 kez görecek. Az olursa öğrenemez, çok olursa ezberler. |
-| Learning rate | 0.001 | Her düzeltmede ağırlıkların ne kadar değişeceği. Büyükse hedefi ıskalar, küçükse çok yavaş öğrenir. |
-| Data augmentation | Açık | Fotoğraflar eğitimde rastgele çevrilip kaydırılıyor, parlaklıkları değiştiriliyor. Ezberlemeyi zorlaştırır. |
-| Validation | %20 | Eğitim verisinin bir kısmı ilerlemeyi izlemek için ayrı tutuluyor. |
-| Quantization | int8 | Ağırlıklar 4 baytlık ondalık sayı yerine 1 baytlık tam sayı. Model 4 kat küçülüyor ve ESP32'de çok daha hızlı çalışıyor. |
+| Giriş | 96x96, Squash | ESP32'nin RAM'i ~520 KB. 96x96 renkli kare ~27 KB tutuyor. Squash kareyi kırpmadan sıkıştırıyor, kenardaki top kaybolmuyor. |
+| İşleme | Image, RGB | Topun en güçlü ipucu rengi, o yüzden renkli. |
+| Öğrenme | FOMO (MobileNetV2 0.35) | ESP32'ye sığan küçük bir nesne bulma modeli. |
 
-**Sonuç nasıl ölçülecek?**
-- **Precision (kesinlik):** "Top" dediği yerlerin kaçı gerçekten top? Düşükse yanlış alarm veriyor.
-- **Recall (duyarlılık):** Gerçek topların kaçını bulabildi? Düşükse topu kaçırıyor.
-- **F1 skoru:** İkisinin dengesi. 1'e ne kadar yakınsa o kadar iyi.
+> ℹ️ **Bilgi kutusu: FOMO nasıl çalışıyor?**
+> FOMO bir **CNN** (evrişimli sinir ağı). Resmin üzerinde kayan küçük filtrelerle önce kenar ve renk, sonra şekil öğreniyor. Önceden milyonlarca fotoğrafla eğitilmiş **MobileNetV2**'yi temel alıyor (**transfer öğrenme**), bu yüzden 167 fotoğraf yetiyor. Kutu tahmin etmek yerine resmi **12x12 ızgaraya** bölüp her hücre için "top mu, arka plan mı?" diye bakıyor. Top olan hücrelerin merkezi topun **x, y** koordinatını veriyor. Bu koordinat STM32'ye gönderilecek.
 
-**Durum:** Veri yüklendi, etiketler iki kez kontrol edilip düzeltildi (21 düzeltme; 158 kutulu, 9 topsuz), impulse kuruldu. **Eğitim henüz başlamadı.**
+**Eğitim ayarları:** 60 epoch, learning rate 0.001, veri çoğaltma (augmentation) açık, int8 quantization (model 4 kat küçülüyor ve hızlanıyor). Sonuç **precision**, **recall** ve **F1** skoruyla ölçülecek.
+
+**Durum:** Veri yüklendi, etiketler iki kez kontrol edilip düzeltildi (158 kutulu, 9 topsuz), impulse kuruldu. **Eğitim henüz başlamadı.**
 
 ---
 
