@@ -700,6 +700,14 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 </details>
 
+**İkinci kontrol: 10 hata daha.** Eğitime başlamadan önce 167 fotoğrafın **hepsi**, test grubu da dahil, tekrar tek tek kontrol edildi. İlk kontrolde test grubundaki fotoğraflara bakmamıştım. Bu kontrolde **10 hatalı kutu daha** çıktı: 013_1, 027, 029 (kutu yoktu), 045, 052, 064, 065, 079, 110, 056. Çoğu test grubundaydı. Sebep yine aynıydı: top beyaza kaymış, kural sadece yeşil kalan alt kısmı kutulamış. Bunlar da elle düzeltildi.
+
+| İkinci kontrol: hatalı | İkinci kontrol: düzeltilmiş |
+|---|---|
+| <img src="adim14-04-son-kontrol-hatali.jpg" alt="İkinci kontrolde bulunan hatalı kutular" width="420"> | <img src="adim14-05-son-kontrol-duzeltilmis.jpg" alt="İkinci kontrolde düzeltilen kutular" width="420"> |
+
+**Toplam:** Renk kuralının çizdiği kutulardan **21'i** elle düzeltildi. Son durumda **158 fotoğrafta `top` kutusu** var, **9 fotoğraf** topsuz sahne. *Ders:* Test grubundaki etiketler de eğitim grubundakiler kadar önemli. Sınavın cevap anahtarı yanlışsa, modelin aldığı not da yanlış olur.
+
 *Sorduğum soru:* "Burada araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor, değil mi?" → **Çalışan sistem tam otonom olacak.** Benim araya girdiğim yer sadece **eğitim verisinin hazırlanması**. Cevap anahtarı bir kez, bilgisayarda hazırlanıyor ve doğru olması için insan kontrolünden geçiyor. Buna **human-in-the-loop (döngüde insan) etiketleme** deniyor ve sektörde standart bir yöntem: otomatik araç taslak çıkarır, insan düzeltir. Eğitim bittikten sonra ESP32 kimseye sormadan topu bulacak, STM32 de servoları kendisi çevirecek.
 
 *Sorduğum soru:* "Renk kuralı varken neden yapay zekâ?" → Renk kuralı kırılgan. Bu adımda gördüğüm gibi, beyaza kayan topu kaçırıyor. Yeşil bir kalem ya da yeşil bir duvar da onu kandırabilir. Kural sadece **cevap anahtarını hazırlamaya yardım ediyor**. Model ise renge ek olarak **şekil, doku ve çevreye** birlikte bakmayı öğreniyor. Bu yüzden daha sağlam olması bekleniyor.
@@ -780,7 +788,7 @@ Klasik nesne tespit modelleri (YOLO, SSD) her nesne için kutunun 4 sayısını 
 - **Recall (duyarlılık):** Gerçek topların kaçını bulabildi? Düşükse topu kaçırıyor.
 - **F1 skoru:** İkisinin dengesi. 1'e ne kadar yakınsa o kadar iyi.
 
-**Durum:** Veri yüklendi, etiketler kontrol edilip düzeltildi, impulse kuruldu. **Eğitim henüz başlamadı.**
+**Durum:** Veri yüklendi, etiketler iki kez kontrol edilip düzeltildi (21 düzeltme; 158 kutulu, 9 topsuz), impulse kuruldu. **Eğitim henüz başlamadı.**
 
 ---
 
@@ -801,7 +809,7 @@ Klasik nesne tespit modelleri (YOLO, SSD) her nesne için kutunun 4 sayısını 
 | Görüntüyü tarayıcıda görmek (Wi-Fi) | ✅ |
 | Veri toplama aracı | ✅ |
 | Hedef fotoğraflarını toplama (167 fotoğraf) | ✅ |
-| Etiketleme (renk kuralı + elle kontrol, 11 düzeltme) | ✅ |
+| Etiketleme (renk kuralı + elle kontrol, 21 düzeltme) | ✅ |
 | Edge Impulse projesi + impulse (96x96 RGB, FOMO) | ✅ |
 | Edge Impulse FOMO eğitimi | ⏳ Sıradaki |
 | Modeli ESP32-CAM'e gömme | ⏳ |
@@ -841,4 +849,4 @@ Klasik nesne tespit modelleri (YOLO, SSD) her nesne için kutunun 4 sayısını 
 | — | Ortak ağa bağlanılamadı | Captive portal + istemci izolasyonu | Telefon hotspot'u |
 | — | "waiting for download" | IO0 köprüsü takılıyken RST | Köprüyü çıkarıp RST |
 | — | Veri setinde dosya adı çakışması ve kopya | Turlar aynı adla başladı | Küçük görüntü karşılaştırmasıyla ayıklama, çıkarılanları silmeden taşıma |
-| 16 | Renk kuralı beyazlaşan topu bulamadı (11 hatalı kutu) | Aşırı ışıkta topun rengi kayboluyor, beyaz piksel renge bakarak ayırt edilemiyor | Elle kontrol + 11 kutunun elle düzeltilmesi; ileride kamera pozlamasını düşürme |
+| 16 | Renk kuralı beyazlaşan topu bulamadı (21 hatalı kutu) | Aşırı ışıkta topun rengi kayboluyor, beyaz piksel renge bakarak ayırt edilemiyor | İki tur elle kontrol, toplam 21 kutunun elle düzeltilmesi; ileride kamera pozlamasını düşürme |

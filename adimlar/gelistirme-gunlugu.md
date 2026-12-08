@@ -558,3 +558,4 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
   - Çözüm: 11 kutu ızgaralı görüntüde ölçülerek elle yeniden çizildi ve güncellendi.
   - Önlem: kamera pozlamasını (AE seviyesi) düşürmek, ters ışıktan kaçınmak, parlaklık augmentation'ı.
 - Soru: "araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor değil mi" → İnsan kontrolü sadece eğitim verisinin (cevap anahtarının) hazırlanmasında var (human-in-the-loop etiketleme). Eğitilmiş sistem çalışırken tamamen otonom.
+- 15:07 Eğitim öncesi son kontrol: 167 fotoğrafın hepsi (test grubu dahil) kutularıyla tekrar incelendi. 10 hata daha: 013_1, 027, 029 (kutu yoktu), 045, 052, 064, 065, 079, 110, 056. Çoğu test grubunda. Sebep yine beyaza kayan top. Elle düzeltildi. Toplam 21 düzeltme. Son durum: 158 kutulu, 9 topsuz. Ayarlar doğru: object detection, 133/34, 96x96 squash + RGB + FOMO MobileNetV2 0.35, ESP-EYE. Eğitim onay bekliyor.
