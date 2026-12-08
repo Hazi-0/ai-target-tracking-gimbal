@@ -519,3 +519,42 @@ Ders: breadboard'da "aynı satırda/yakında olmak" bağlı olmak demek değil; 
 - esp32cam_web.ino'ya /kayit sayfası eklendi: /foto'yu JS ile sürekli çeker (WebServer tek iş yapar, akış açıkken /foto cevaplanamaz), "Kaydet" butonu / boşluk tuşu → hedef_001.jpg... İndirilenler'e. Deneme: 5 fotoğraf.
 - Sorun 15: hazal: "veri topla diyince sol üstteki sekme dönüyor sadece hiçbir şey olmadı veri toplaya basınca biraz yavaşlıyor görüntü o da var" → /kayit ERR_CONNECTION_TIMED_OUT. Neden: WebServer tek iş yapar; ana sayfadaki MJPEG akışı (akis() döngüsü) sunucuyu kilitliyor, sekme değişince client.connected() hemen false olmuyor. Çözüm: "/" artık kayıt sayfası (polling /foto, kilitlemez), eski akış /eski'de; akis() içinde client.write eksik yazınca döngüden çıkılıyor. Yeniden yükleme bekleniyor.
 - ✅ 17:46 Sorun 15 çözüldü: yeni kodla "/" = Veri toplama sayfası; Kaydet ile hedef_001..013.jpg (8–13 KB) İndirilenler'e indi (adim12-01-kaydet-calisiyor.png). Deneme fotoğrafları (gerçek hedef değil) eğitimde kullanılmayacak. Gerçek veri toplama evde, topla yapılacak.
+
+## 7 Aralık 2026
+- 12:46 PR #3 birleştirildi (6 Ara adımları depoda: bölüm 9b–12, hata 13–15).
+- 12:48 Adım 8a başladı: veri toplama. Plan: kamera sabit, ~90 fotoğraf (yakın / orta / uzak / farklı arka plan-ışık / topsuz), boşluk tuşuyla kaydet, sonra `Desktop\gimbal\veri\top` klasörüne taşı.
+- 14:42 1. tur: 112 fotoğraf (hepsi 320x240). Soru: "bu görüntüler nasıl".
+  - Değerlendirme: yeşil top üç farklı arka planda (duvar, kot, mor kumaş) net ayrılıyor.
+  - Eksik 1: neredeyse her karede el var. Model eli de öğrenebilir, elsiz (masa/yer) fotoğraf lazım.
+  - Eksik 2: çok yakın karelerde top aşırı pozlanıp beyazlaşmış ya da kadrajdan taşmış (10, 11, 31, 32, 57, 60, 108 çıkarılacak).
+  - Eksik 3: uzak çekim az.
+  - Eksik 4: topsuz sahne yok.
+- 14:50 2. tur: 54 fotoğraf. Elsiz top masada (farklı mesafe, konum, gölge) + gri zeminde uzak çekimler.
+- 14:54 3. tur: 9 topsuz sahne. Kontrol:
+  - Dosya adları çakışıyordu (hedef_031 ≠ hedef_031 (1)). Bozuk 7 fotoğraf küçük görüntü karşılaştırmasıyla bulundu.
+  - hedef_054 (1) ile hedef_055 (1) aynı dosyaydı.
+  - 7 bozuk + 1 kopya + 2 zip `veri\_cikarilanlar` klasörüne taşındı (silinmedi).
+  - Kalan: 167 fotoğraf (157 toplu, 10 topsuz).
+- 14:56 Son kontrol: 167 jpg, hepsi 320x240 açılıyor, kopya yok.
+- 15:00 Edge Impulse projesi açıldı. Hedef cihaz Cortex-M4F'ten **Espressif ESP-EYE (ESP32 240MHz)**'ye çevrildi.
+- 15:05 Edge Impulse API ile bağlantı: Dashboard → Keys'ten admin API anahtarı oluşturuldu, gizli ortam değişkenine (`EI_API_KEY`) konuldu. Anahtar sohbete, koda ve depoya yazılmadı.
+- 15:10 Veri yükleme ve otomatik etiketleme:
+  - Etiketleme yöntemi single_label → object_detection (kutu / nesne tespiti).
+  - 167 fotoğraf yüklendi: 133 eğitim, 34 test (~%80/%20). Dosya adlarındaki boşluk/parantez sadeleştirildi ("hedef_001 (1).jpg" → "hedef_001_1").
+  - Otomatik kutu, klasik görüntü işlemeyle (makine öğrenmesi değil): HSV renk eşiği (ton 38–95, doygunluk ≥ 22), en büyük leke. Aşırı pozlanan top için ek kural: G − R > 12.
+  - Sonuç: 154/167 fotoğrafta kutu. Kontrol listesi: 012_1, 013_1, 029, 030, 033, 043, 051, 058, 059, 061, 065, 079–084.
+  - Impulse: 96x96 squash, Image RGB, FOMO MobileNetV2 0.35. Eğitim henüz başlatılmadı.
+- 15:10 Soru: Wi-Fi görüntüsü ile kaydetmenin neden aynı anda olmadığı, Edge Impulse/FOMO adımlarının ne olduğu, API anahtarının ne olduğu ve neden paylaşılmadığı, fotoğraf çeşitliliğinin önemi. Açıklamalar adimlar/README.md bölüm 12–15'e yazıldı.
+- 15:25 Depo düzenlemeleri:
+  - Canlı görüntü kaydı ve 3 servo videosu GIF yapılıp sayfaya gömüldü (GitHub .MOV/.mp4'ü sayfada oynatmıyor, sadece bağlantı olarak gösteriyor).
+  - Telefon fotoğrafları EXIF döndürme bilgisine göre düz çevrilip 1280 piksele küçültüldü.
+
+## 8 Aralık 2026
+- 14:45 Soru: "impuls ile fomoda eğitme durumunu tam anlamadım ... algoritma ne labeling ne topu nasıl tanıdık hangi ayarları yapmamız gerekti cnnle bağlantı var mı" → Etiketleme, HSV renk kuralı, impulse blokları, CNN (filtre, katman, ağırlık, loss, backpropagation), MobileNetV2 0.35 ve transfer öğrenme, FOMO ızgarası ve centroid, eğitim ayarları, precision/recall/F1 anlatıldı (README bölüm 14–15).
+- 15:01 Edge Impulse'ta bütün kutular elle kontrol edildi, **11 hatalı kutu** bulundu (Hata 16):
+  - Kutusu küçük ya da kayık: 061, 059, 051, 046, 034, 030, 028, 012_1.
+  - Kutusu hiç yok: 058, 043, 033.
+  - Sebep: aşırı ışıkta top beyaza kaymış, renk kuralı sadece yeşil kalan kenarı yakalamış ya da hiçbir şey bulamamış.
+  - Çözüm: 11 kutu ızgaralı görüntüde ölçülerek elle yeniden çizildi ve güncellendi.
+  - Önlem: kamera pozlamasını (AE seviyesi) düşürmek, ters ışıktan kaçınmak, parlaklık augmentation'ı.
+- Soru: "araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor değil mi" → İnsan kontrolü sadece eğitim verisinin (cevap anahtarının) hazırlanmasında var (human-in-the-loop etiketleme). Eğitilmiş sistem çalışırken tamamen otonom.

@@ -19,8 +19,11 @@ Daha ayrıntılı, saat saat tutulmuş ham notlar: [gelistirme-gunlugu.md](gelis
 10. [ESP32-CAM ilk görüntü testi](#10-esp32-cam-ilk-görüntü-testi)
 11. [Görüntüyü tarayıcıda canlı görmek (Wi-Fi)](#11-görüntüyü-tarayıcıda-canlı-görmek-wi-fi)
 12. [Veri toplama aracı](#12-veri-toplama-aracı-fomo-eğitimine-hazırlık)
-13. [Şu anki durum ve sıradakiler](#13-şu-anki-durum-ve-sıradakiler)
-14. [Hata özet tablosu](#14-hata-özet-tablosu)
+13. [Gerçek veri toplama ve veri setini temizleme](#13-gerçek-veri-toplama-ve-veri-setini-temizleme)
+14. [Etiketleme: klasik görüntü işlemeyle cevap anahtarı + elle kontrol](#14-etiketleme-klasik-görüntü-işlemeyle-cevap-anahtarı--elle-kontrol)
+15. [Edge Impulse ve FOMO: eğitime hazırlık](#15-edge-impulse-ve-fomo-eğitime-hazırlık)
+16. [Şu anki durum ve sıradakiler](#16-şu-anki-durum-ve-sıradakiler)
+17. [Hata özet tablosu](#17-hata-özet-tablosu)
 
 ---
 
@@ -580,6 +583,8 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
   - Akış döngüsü artık veri gönderilemediği anda (`client.write` eksik yazınca) duruyor.
 - *Ders:* Bu kodlarda dosyayı Arduino'da kapatıp yeniden açmak gerekiyor, yoksa dışarıdan yapılan değişiklik görünmüyor.
 
+*Sorduğum soru:* "Görüntüyü ekranda görmek ile kaydetmek neden aynı anda olmadı?" → Arduino'daki `WebServer` aynı anda **tek bir isteğe** cevap veriyor. Canlı akış (MJPEG) **hiç bitmeyen** bir istek: sunucu `/stream`'e girince sonsuz döngüde kare göndermeye devam ediyor. Bu yüzden `/kayit` isteği kuyrukta bekledi ve **zaman aşımına (timeout)** uğradı. Tek kasiyerli bir market gibi: Kasiyer bir müşteriyle sonsuza kadar uğraşırsa arkadaki kimse ödeme yapamaz. Çözümde akış yerine her ~50 ms'de bir **tek fotoğraf** (`/foto`) isteniyor. Her istek hemen bittiği için sunucu her fotoğraftan sonra serbest kalıyor, Kaydet isteği de araya girebiliyor.
+
 **Sonuç:** Kaydet ile 13 deneme fotoğrafı (her biri 8–13 KB) İndirilenler'e indi. Bu fotoğraflar sadece aracı denemek içindi, gerçek hedef değildi. **Eğitimde kullanılmayacak.**
 
 ![Kaydet çalışıyor](adim12-01-kaydet-calisiyor.png)
@@ -594,7 +599,192 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
 
 ---
 
-## 13. Şu anki durum ve sıradakiler
+## 13. Gerçek veri toplama ve veri setini temizleme
+
+**Amaç:** Modelin "yeşil top"u öğrenmesi için çok sayıda ve **çeşitli** fotoğraf toplamak. Model sadece gösterdiğim şeyden öğreniyor ve her zaman **en kolay ipucuna** tutunuyor. O yüzden fotoğrafların birbirinden farklı olması, sayılarının çok olmasından daha önemli.
+
+**Nasıl topladım:** Bölüm 12'deki kayıt sayfasıyla. Kamera sabit, top hareketli. Her karede boşluk tuşuna basıp kaydettim. Fotoğrafların hepsi 320x240.
+
+**1. tur: 112 fotoğraf**
+
+<img src="adim13-01-veri-ilk-tur.jpg" alt="İlk tur fotoğraflarından bir bölüm" width="640">
+
+*Sorduğum soru:* "Bu görüntüler nasıl?" → Top üç farklı arka planda (duvar, kot, mor kumaş) net ayrılıyordu, bu iyiydi. Ama dört eksik vardı:
+1. **Neredeyse her karede elim vardı.** Model "top = yanında el olan şey" diye öğrenebilirdi ve masadaki tek başına topu bulamazdı.
+2. **Çok yakın karelerde top aşırı pozlanmıştı.** Top bembeyaz olmuş ya da kadrajdan taşmıştı. Bu kareler modele yanlış bilgi verirdi.
+3. **Uzaktan çekim azdı.** Uzaktaki küçük topu tanıması için uzak kareler de lazım.
+4. **Hiç topsuz sahne yoktu.** Model "burada top yok" durumunu da görmeli, yoksa her yeşilimsi şeye "top" diyebilir. Buna **yanlış alarm (false positive)** deniyor.
+
+**2. tur: 54 fotoğraf.** Top masada, **elsiz**, farklı mesafe ve konumlarda. Gri zeminde uzaktan çekilmiş küçük toplar da var.
+
+<img src="adim13-02-veri-elsiz.jpg" alt="İkinci tur: elsiz ve uzak çekimler" width="640">
+
+**3. tur: 9 fotoğraf.** İçinde top olmayan boş sahneler.
+
+<img src="adim13-03-topsuz-sahneler.jpg" alt="Topsuz sahneler" width="360">
+
+**Temizlik:**
+- Aşırı pozlanmış ya da bozuk 7 fotoğrafı ayırdım.
+- Turlar aynı isimle başladığı için dosya adları çakışıyordu (`hedef_031.jpg` ile `hedef_031 (1).jpg` farklı fotoğraflar). Bozuk olanları isimle değil, küçük görüntüleri karşılaştırarak buldum.
+- Bir fotoğrafın iki kopyası vardı, birini çıkardım.
+- Çıkarılanları silmedim, ayrı bir klasöre (`_cikarilanlar`) taşıdım. Gerekirse geri alınabilir.
+
+**Sonuç:** **167 fotoğraf**. 157'sinde top var, 10'u topsuz. Hepsi 320x240, kopya yok.
+
+**Fotoğraf çeşitliliği neden önemli? (Aşırı öğrenme)**
+- **El:** Her fotoğrafta el olsaydı, model eli topun parçası sanabilirdi.
+- **Mesafe:** Yakında top büyük, uzakta küçük görünüyor. İkisini de görmeli.
+- **Boş sahne:** "Top yok" örnekleri yanlış alarmı azaltıyor.
+- **Işık ve arka plan:** Topun rengi ışıkla değişiyor. Model bu değişimi görmezse yeni bir odada şaşırır.
+- Eğitim fotoğraflarında mükemmel olup yeni görüntüde kötü çalışan modele **aşırı öğrenme (overfitting)** deniyor. Yani model öğrenmemiş, ezberlemiş oluyor. Çeşitlilik bunun en iyi ilacı.
+
+---
+
+## 14. Etiketleme: klasik görüntü işlemeyle cevap anahtarı + elle kontrol
+
+> **Bu adım eğitim değil.** Burada henüz hiçbir yapay zekâ (makine öğrenmesi) kullanılmadı. Yapılan iş, modelin öğreneceği **cevap anahtarını** hazırlamak. Taslağı **klasik görüntü işleme** (renk eşiği) çıkardı, sonra ben tek tek kontrol edip hatalıları düzelttim. Model (FOMO) ancak bu cevap anahtarı hazır olduktan sonra eğitilecek (bölüm 15).
+
+### 14a. Etiketleme nedir, neden gerekiyor?
+Model "top" kelimesinin ne demek olduğunu bilmiyor. Ona her fotoğrafta **doğru cevabı** göstermek gerekiyor. Topun etrafına bir dikdörtgen çizip adını `top` koyuyorum. Bu dikdörtgene **bounding box (sınırlayıcı kutu)** deniyor. Kutu dört sayıdan oluşuyor: sol üst köşenin x'i ve y'si, genişlik ve yükseklik.
+- Etiketli fotoğraf, cevap anahtarı olan bir soru gibi. Model eğitimde tahmin yapıyor, cevap anahtarıyla karşılaştırıyor, yanlışsa kendini düzeltiyor.
+- Topsuz fotoğraflara kutu çizilmiyor. Onların cevabı "burada top yok". Bu da öğretici bir örnek.
+- Edge Impulse'ta etiketleme yöntemi **Bounding boxes (object detection)** seçildi. Diğer seçenek (tek etiket) sadece "resimde top var/yok" der. Bize ise topun **yeri** lazım, çünkü gimbal topu ortaya getirmeye çalışacak.
+
+### 14b. Neden kutuları elle değil, görüntü işlemeyle çizdik?
+- 157 fotoğrafa tek tek kutu çizmek çok uzun sürer ve yorucu olduğu için hata yapmaya açıktır.
+- Topumuz **tek renkli ve arka plandan farklı renkte** (açık yeşil). Böyle bir nesneyi basit bir renk kuralı çoğu fotoğrafta doğru bulabiliyor.
+- Böylece kutuların çoğu otomatik çıktı. Bana sadece **kontrol etmek ve hatalıları düzeltmek** kaldı.
+
+### 14c. Renk kuralı nasıl çalışıyor?
+1. Bilgisayar her pikseli **RGB** olarak tutar: kırmızı, yeşil, mavi, her biri 0–255. Ama "yeşil"i RGB'de tarif etmek zor, çünkü ışık değişince üç sayı birden değişiyor.
+2. O yüzden her piksel **HSV**'ye çevrildi:
+   - **H (Hue, renk tonu):** Rengin kendisi, bir açı olarak (kırmızı ≈ 0, yeşil ≈ 60–90…).
+   - **S (Saturation, doygunluk):** Rengin ne kadar canlı olduğu. Gri ve beyaz için düşük.
+   - **V (Value, parlaklık).**
+   Işık değişince en çok V değişiyor, H pek değişmiyor. Bu yüzden rengi ayırmak HSV'de daha kolay.
+3. Kural: **"H yeşil aralığında (38–95) ve S yeterince yüksekse, bu piksel top olabilir."**
+4. Bu piksellerin oluşturduğu **en büyük leke** bulundu ve çevresine kutu çizildi.
+5. **Ek kural:** Yakın çekimlerde top aşırı pozlanıp beyazlaşıyordu ve ilk kural bunu kaçırıyordu. Bu yüzden ikinci bir kural eklendi: **"yeşil kanal kırmızıdan belirgin fazlaysa (G − R > 12) yine top say."**
+
+**Sonuç:** 167 fotoğrafın 154'ünde kutu çıktı. Kutusuz kalanların çoğu zaten topsuz sahnelerdi.
+
+<img src="adim14-01-otomatik-kutular.jpg" alt="Renk kuralıyla çizilen otomatik kutulardan bir bölüm" width="800">
+
+*Bu örneklerde de bazı hatalar görünüyor: 030, 034, 051 gibi beyazlaşmış toplarda kutu küçük kalmış ya da kaymış.*
+
+### 14d. Elle kontrol (insan kontrolü)
+Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek açıp kutulara baktım. **11 fotoğrafta kutu yanlıştı.**
+
+**Hata 16: Renk kuralı aşırı ışıkta beyaza kayan topu bulamadı.**
+- **Belirti:**
+  - 8 fotoğrafta kutu topun sadece küçük bir parçasını, çoğunlukla alt kenarını sarıyordu: 061, 059, 051, 046, 034, 030, 028, 012_1.
+  - 3 fotoğrafta hiç kutu yoktu: 058, 043, 033.
+- **Sebep:** Bu fotoğrafların hepsinde top, ışık fazla geldiği için **bembeyaz** görünüyor. Beyaz bir pikselin doygunluğu (S) neredeyse sıfır, yani renk tonu da (H) anlamsız. Kural sadece topun hâlâ yeşil kalan kenarını yakaladı, ya da hiçbir şey bulamadı. Eklediğim ek kural yarı-beyazı yakalıyor ama tam beyazı yakalayamıyor. Çünkü tam beyaz bir piksel topun mu, elimin mi, duvarın mı, **renge bakarak anlaşılmıyor**. Bunu ayırt etmek için **şekli** görmek gerekiyor.
+- **Çözüm:** 11 kutu, ızgaralı görüntü üzerinde topun kenarları ölçülerek **elle yeniden çizildi**. Edge Impulse'ta güncellendi ve tekrar kontrol edildi.
+
+| Renk kuralının çizdiği (hatalı) | Düzeltilmiş |
+|---|---|
+| <img src="adim14-02-hatali-kutular.jpg" alt="Hatalı otomatik kutular" width="420"> | <img src="adim14-03-duzeltilmis-kutular.jpg" alt="Düzeltilmiş kutular" width="420"> |
+
+<details>
+<summary>Edge Impulse'ta hatalı bulduğum kutuların ekran görüntüleri (11 adet)</summary>
+
+| | |
+|---|---|
+| ![hedef_061](adim14-ei-hata-061.jpg) hedef_061: kutu sadece alt kısımda | ![hedef_059](adim14-ei-hata-059.jpg) hedef_059: çok küçük kutu |
+| ![hedef_058](adim14-ei-hata-058.jpg) hedef_058: kutu yok | ![hedef_051](adim14-ei-hata-051.jpg) hedef_051: çok küçük kutu |
+| ![hedef_046](adim14-ei-hata-046.jpg) hedef_046: kutu sadece alt kısımda | ![hedef_043](adim14-ei-hata-043.jpg) hedef_043: kutu yok |
+| ![hedef_034](adim14-ei-hata-034.jpg) hedef_034: kutu kaymış | ![hedef_033](adim14-ei-hata-033.jpg) hedef_033: kutu yok |
+| ![hedef_030](adim14-ei-hata-030.jpg) hedef_030: kutu sadece yeşil kalan kenarda | ![hedef_028](adim14-ei-hata-028.jpg) hedef_028: kutu sadece alt kısımda |
+| ![hedef_012_1](adim14-ei-hata-012_1.jpg) hedef_012_1: çok küçük kutu | |
+
+</details>
+
+*Sorduğum soru:* "Burada araya ben girip çıktıları kontrol ettiğim için bu sistem full otonom olmuyor, değil mi?" → **Çalışan sistem tam otonom olacak.** Benim araya girdiğim yer sadece **eğitim verisinin hazırlanması**. Cevap anahtarı bir kez, bilgisayarda hazırlanıyor ve doğru olması için insan kontrolünden geçiyor. Buna **human-in-the-loop (döngüde insan) etiketleme** deniyor ve sektörde standart bir yöntem: otomatik araç taslak çıkarır, insan düzeltir. Eğitim bittikten sonra ESP32 kimseye sormadan topu bulacak, STM32 de servoları kendisi çevirecek.
+
+*Sorduğum soru:* "Renk kuralı varken neden yapay zekâ?" → Renk kuralı kırılgan. Bu adımda gördüğüm gibi, beyaza kayan topu kaçırıyor. Yeşil bir kalem ya da yeşil bir duvar da onu kandırabilir. Kural sadece **cevap anahtarını hazırlamaya yardım ediyor**. Model ise renge ek olarak **şekil, doku ve çevreye** birlikte bakmayı öğreniyor. Bu yüzden daha sağlam olması bekleniyor.
+
+**Beyaza kaymanın önüne geçmek için plan:**
+1. **Kamera pozlaması:** GC2145'in otomatik pozlaması parlak sahnede fazla ışık alıyor. ESP32 kodunda pozlama hedefi (AE seviyesi) düşürülebilir. Böylece top beyaz değil, yeşil görünür. Bu hem veriyi hem de çalışan sistemi düzeltir.
+2. **Işık düzeni:** Topu ışığa karşı (pencere ya da lamba kameraya bakarken) çekmemek.
+3. **Eğitimde parlaklık augmentation'ı:** Model hem soluk hem parlak topu görsün.
+4. Gerekirse pozlama düzeltildikten sonra 20–30 yeni fotoğraf eklemek.
+
+İlk eğitim şimdiki veriyle yapılacak. Beyaz toplarda hata çıkarsa 1. madde uygulanacak.
+
+---
+
+## 15. Edge Impulse ve FOMO: eğitime hazırlık
+
+**Edge Impulse**, küçük cihazlar için yapay zekâ modelini tarayıcıdan eğitmeyi sağlayan bir site. Ağır hesapları kendi sunucularında yapıyor. Sonunda ESP32'ye yüklenebilen küçük bir **Arduino kütüphanesi** veriyor.
+
+**Genel akış:** `fotoğraf topla → etiketle → impulse kur → eğit → test et → ESP32'ye yükle`
+
+### 15a. Proje ayarları
+- **Hedef cihaz (target): Espressif ESP-EYE (ESP32 240 MHz).** ESP-EYE, ESP32-CAM ile aynı çipi kullanan bir kart. Bu seçim sayesinde Edge Impulse modelin bizim kartta kaç milisaniyede çalışacağını ve ne kadar RAM kullanacağını hesaplayabiliyor.
+- **Etiketleme yöntemi: Bounding boxes (object detection).** Projede başta tek etiket (single label) seçiliydi, nesne tespitine çevrildi.
+- **Eğitim/test ayrımı:** 167 fotoğrafın **133'ü eğitim, 34'ü test** (yaklaşık %80/%20). Toplu ve topsuz fotoğraflar iki gruba orantılı dağıldı. Model test fotoğraflarını eğitimde hiç görmüyor. Sonda o fotoğraflarla "sınav" yapılıyor. Böylece modelin gerçekten öğrenip öğrenmediği, yoksa ezberleyip ezberlemediği anlaşılıyor.
+- Dosya adlarındaki boşluk ve parantezler sadeleştirildi (`hedef_001 (1).jpg` → `hedef_001_1`).
+
+### 15b. API anahtarı
+Yükleme ve etiketleme işlemleri Edge Impulse'ın **API**'si üzerinden yapıldı. API, programların bir siteyle konuştuğu kapı. Sitede fareyle yapılan işler (fotoğraf yüklemek, kutu çizmek, eğitimi başlatmak) komutlarla da yapılabiliyor.
+
+**API anahtarı (API key)** o kapının şifresi. Admin anahtarına sahip biri, giriş yapmadan projede her şeyi yapabilir: verileri silebilir, modeli değiştirebilir.
+- Anahtar **Dashboard → Keys** sekmesinden oluşturuldu.
+- Sohbete, koda ve GitHub'a **yazılmadı**. Bu depo herkese açık. Wi-Fi şifresini koymadığım gibi anahtarı da koymuyorum.
+- Sadece gizli bir **ortam değişkenine** (`EI_API_KEY`) konuldu.
+- Sızdığından şüphelenirsem Keys sekmesinden silip yenisini oluşturabilirim. Eski anahtar o anda geçersiz olur.
+
+### 15c. Impulse tasarımı
+"Impulse", Edge Impulse'ta "fotoğrafı al, hazırla, modele ver" zincirinin adı. Üç bloktan oluşuyor:
+
+**1) Giriş bloğu: 96x96, Squash**
+- 320x240 kare **96x96**'ya küçültülüyor. ESP32'de yaklaşık 520 KB RAM var. 320x240 renkli bir kare tek başına ~230 KB tutuyor, 96x96 ise ~27 KB. Piksel azaldıkça hesap da azalıyor ve model hızlanıyor.
+- **Squash (sıkıştır):** 4:3 resim kareye basılıyor, top biraz oval görünüyor. Kırpma (crop) seçilseydi kenardaki top kesilip kaybolurdu. Eğitimde ve cihazda aynı işlem yapıldığı için model buna alışıyor.
+
+**2) İşleme bloğu: Image, RGB**
+- Pikseller 0–255'ten 0–1 arasına ölçekleniyor (**normalizasyon**), bu da modelin daha kolay öğrenmesini sağlıyor.
+- **RGB** seçildi, çünkü topun en güçlü ipucu rengi. Gri tonlama seçilseydi yeşil top gri bir lekeye dönüşürdü.
+- Modele 96 × 96 × 3 = **27.648 sayı** giriyor.
+
+**3) Öğrenme bloğu: FOMO (MobileNetV2 0.35)**
+
+### 15d. CNN ile bağlantısı: FOMO bir CNN
+**CNN (Convolutional Neural Network, evrişimli sinir ağı)** resimler için yapılmış bir yapay zekâ türü.
+- **Filtre (kernel):** 3x3'lük küçük bir sayı tablosu. Resmin üzerinde kayarak her yere bakıyor ("burada dikey kenar var mı?", "yeşil bölge var mı?"). Bu kaydırma işlemine **evrişim (convolution)** deniyor.
+- **Katmanlar:** İlk katmanlar basit şeyler buluyor (kenar, renk geçişi). Sonrakiler bunları birleştiriyor (kavis, daire, "yuvarlak yeşil bir şey").
+- **Ağırlıklar (weights):** Filtrelerin içindeki sayılar. **Eğitim = bu sayıları ayarlamak.** Model tahmin yapıyor, etiketle karşılaştırıyor, hata ne kadar büyükse ağırlıkları o yönde biraz düzeltiyor. Hatayı ölçen formüle **loss (kayıp)**, düzeltme yöntemine **backpropagation (geri yayılım)** deniyor.
+- **MobileNetV2:** Telefonlar için tasarlanmış hafif bir CNN. **0.35** genişlik çarpanı: her katmanda normal sürümün %35'i kadar filtre var. Bu sayede ESP32'ye sığıyor.
+- **Transfer öğrenme (transfer learning):** MobileNetV2 daha önce milyonlarca genel fotoğrafla eğitilmiş, yani kenar ve şekil görmeyi zaten biliyor. Biz sadece "yeşil top"a uyarlıyoruz. 167 fotoğrafın yetmesinin sebebi bu. Sıfırdan eğitmek on binlerce fotoğraf isterdi.
+
+### 15e. FOMO'nun farkı: kutu değil, ızgara
+Klasik nesne tespit modelleri (YOLO, SSD) her nesne için kutunun 4 sayısını tahmin ediyor. Bu ağır bir iş ve ESP32'ye sığmıyor. **FOMO (Faster Objects, More Objects)** işi basitleştiriyor:
+- MobileNetV2'yi ortadan kesiyor. O noktada 96x96 resim **12x12'lik** bir haritaya inmiş oluyor (96 ÷ 8). Her hücre resimde 8x8 piksellik bir bölgeye karşılık geliyor.
+- Her hücre için tek bir soru soruluyor: **"Bu hücre top mu, arka plan mı?"** Cevap bir olasılık.
+- Eğitimde çizdiğim kutular otomatik olarak **merkez noktalarına** çevriliyor. Topun merkezi hangi hücredeyse o hücrenin cevabı "top" oluyor.
+- Cihazda bir **ısı haritası** çıkıyor ve top olan hücreler yanıyor. Bu hücrelerin **ağırlık merkezi (centroid)** topun x, y koordinatını veriyor.
+- Gimbal için tek gereken bilgi bu: "Top ekranın merkezinden ne kadar uzakta?" Bu x, y değerleri 12 baytlık paketle STM32'ye gidecek, PID de servoları çevirecek.
+- Bir incelik: 144 hücrenin çoğu arka plan, top ise birkaç hücre. Model "her yere arka plan de" diye hile yapabilir. FOMO bunu önlemek için top hücrelerindeki hatayı çok daha ağır cezalandırıyor (**ağırlıklı kayıp**).
+
+### 15f. Eğitim ayarları ve anlamları
+| Ayar | Değer | Anlamı |
+|---|---|---|
+| Training cycles (epoch) | 60 | Model bütün eğitim fotoğraflarını 60 kez görecek. Az olursa öğrenemez, çok olursa ezberler. |
+| Learning rate | 0.001 | Her düzeltmede ağırlıkların ne kadar değişeceği. Büyükse hedefi ıskalar, küçükse çok yavaş öğrenir. |
+| Data augmentation | Açık | Fotoğraflar eğitimde rastgele çevrilip kaydırılıyor, parlaklıkları değiştiriliyor. Ezberlemeyi zorlaştırır. |
+| Validation | %20 | Eğitim verisinin bir kısmı ilerlemeyi izlemek için ayrı tutuluyor. |
+| Quantization | int8 | Ağırlıklar 4 baytlık ondalık sayı yerine 1 baytlık tam sayı. Model 4 kat küçülüyor ve ESP32'de çok daha hızlı çalışıyor. |
+
+**Sonuç nasıl ölçülecek?**
+- **Precision (kesinlik):** "Top" dediği yerlerin kaçı gerçekten top? Düşükse yanlış alarm veriyor.
+- **Recall (duyarlılık):** Gerçek topların kaçını bulabildi? Düşükse topu kaçırıyor.
+- **F1 skoru:** İkisinin dengesi. 1'e ne kadar yakınsa o kadar iyi.
+
+**Durum:** Veri yüklendi, etiketler kontrol edilip düzeltildi, impulse kuruldu. **Eğitim henüz başlamadı.**
+
+---
+
+## 16. Şu anki durum ve sıradakiler
 
 | Adım | Durum |
 |---|---|
@@ -610,8 +800,10 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
 | İlk görüntü | ✅ |
 | Görüntüyü tarayıcıda görmek (Wi-Fi) | ✅ |
 | Veri toplama aracı | ✅ |
-| Hedef fotoğraflarını toplama ve etiketleme | ⏳ Sıradaki |
-| Edge Impulse FOMO eğitimi | ⏳ |
+| Hedef fotoğraflarını toplama (167 fotoğraf) | ✅ |
+| Etiketleme (renk kuralı + elle kontrol, 11 düzeltme) | ✅ |
+| Edge Impulse projesi + impulse (96x96 RGB, FOMO) | ✅ |
+| Edge Impulse FOMO eğitimi | ⏳ Sıradaki |
 | Modeli ESP32-CAM'e gömme | ⏳ |
 | ESP32-CAM → STM32 UART paketi | ⏳ |
 | İki kartı birleştirme | ⏳ |
@@ -623,7 +815,7 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
 
 ---
 
-## 14. Hata özet tablosu
+## 17. Hata özet tablosu
 
 | # | Hata | Sebep | Çözüm |
 |---|---|---|---|
@@ -648,3 +840,5 @@ Ana sayfadaki "Veri toplama" bağlantısına basınca sekme sadece döndü, sonu
 | — | Dosya "Yol yok" | Göreli yol yazıldı | Tam yol |
 | — | Ortak ağa bağlanılamadı | Captive portal + istemci izolasyonu | Telefon hotspot'u |
 | — | "waiting for download" | IO0 köprüsü takılıyken RST | Köprüyü çıkarıp RST |
+| — | Veri setinde dosya adı çakışması ve kopya | Turlar aynı adla başladı | Küçük görüntü karşılaştırmasıyla ayıklama, çıkarılanları silmeden taşıma |
+| 16 | Renk kuralı beyazlaşan topu bulamadı (11 hatalı kutu) | Aşırı ışıkta topun rengi kayboluyor, beyaz piksel renge bakarak ayırt edilemiyor | Elle kontrol + 11 kutunun elle düzeltilmesi; ileride kamera pozlamasını düşürme |
