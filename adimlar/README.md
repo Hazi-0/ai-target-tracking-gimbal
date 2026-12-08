@@ -734,6 +734,12 @@ Edge Impulse'ın **Data acquisition** sayfasında bütün fotoğrafları tek tek
 
 *Yeşil kutu = etiket, kırmızı nokta = modelin bulduğu merkez ve güven değeri, kırmızı çerçeve = hatalı sonuç.*
 
+**Edge Impulse Model testing örnekleri:** Üst satırda etiket kutusu, alt satırda 96x96 görüntüde modelin bulduğu nokta ve güven değeri var.
+
+<img src="adim16-04-model-testing-ornekler.jpg" alt="Model testing örnekleri" width="800">
+
+> ℹ️ **Bilgi kutusu: Neden kutu değil de nokta?** FOMO topun etrafına kutu çizmiyor, **merkezini** buluyor. 96x96 görüntüyü 12x12 hücreye bölüp her hücre için "top merkezi burada mı?" olasılığını hesaplıyor. Çember eşiği geçen hücrelerin merkezi, yanındaki sayı da güven değeri. Gimbal için zaten sadece merkez gerekiyor.
+
 **Hata 17: int8 modelin test hataları.**
 - **hedef_065:** Top beyaza kaymış, model bulamadı. Etiketlemedeki sorunla (Hata 16) aynı sebep.
 - **hedef_024:** Topu doğru buldu, ama parmakta ikinci bir yanlış tespit yaptı (güven 0,70).
