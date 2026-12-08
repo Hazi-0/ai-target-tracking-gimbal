@@ -427,10 +427,6 @@ Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
 > | SCCB (I2C benzeri) | ESP32 ↔ kamera | Ayarlar ve sensör kimliği |
 > | DVP (8 bit paralel) | Kamera → ESP32 | Görüntünün kendisi |
 
-> ℹ️ **Bilgi kutusu: Sensör PID'i.** Buradaki PID, Adım 5'teki PID kontrolcüsü değil. **Product ID**, yani sensörün ürün numarası (GC2145 için 0x2145). Kütüphane bunu SCCB'den okuyup kameraya uygun ayarları seçiyor.
-
-> ℹ️ **Bilgi kutusu: Görüntü nereye gidiyor?** Kamera karenin tamamını ESP32'nin belleğine (**PSRAM**) veriyor. Bilgisayara UART'tan sadece kısa bir özet satırı gidiyor. Bir JPEG kareyi UART'tan göndermek ~1,5 saniye sürerdi, bu yüzden görüntüyü görmek için Wi-Fi kullandık.
-
 **Önemli:** Projenin son halinde görüntü bilgisayara **gitmeyecek**. Yapay zekâ modeli (FOMO) ESP32'nin içinde çalışacak. STM32'ye UART ile sadece hedefin koordinatlarını taşıyan **12 baytlık** protokol paketi gidecek. Wi-Fi görüntüsü sadece benim kontrol etmem ve eğitim fotoğrafı toplamam için bir araç.
 
 **Kod:** [esp32cam_test.ino](../firmware/esp32cam-vision/esp32cam_test/esp32cam_test.ino)
@@ -485,8 +481,6 @@ Kare 10: 320x240, 153600 bayt, orta piksel=0x39B5
 - Bağlandıktan sonra tarayıcıda giriş sayfası açan ağlara **captive portal** deniyor. ESP32'nin tarayıcısı olmadığı için bu sayfayı geçemez.
 - Ortak ağlar güvenlik için cihazların birbirini görmesini de engelliyor (**istemci izolasyonu**). ESP32 bağlansa bile bilgisayar ona ulaşamazdı.
 - *Çözüm:* Telefonun **hotspot'u**. ESP32 ve bilgisayar aynı hotspot'a bağlanıyor.
-
-> ℹ️ **Bilgi kutusu: Hotspot mobil veri harcar mı?** ESP32 ile bilgisayar arasındaki görüntü trafiği hotspot'un yerel ağında kalıyor, mobil veri harcamıyor. Bilgisayarın kendi internet kullanımı harcıyor. Bunun için Windows'ta bağlantı **"Tarifeli bağlantı"** yapıldı.
 
 **Sorun: Bilgisayar hotspot'a bağlanamadı ("Bağlanıyor... Ağ gereksinimleri denetleniyor" ekranında takıldı).** Hotspot'un adında Türkçe "Ç" harfi vardı ve "Uyumluluğu En Üst Düzeye Çıkar" ayarı kapalıydı. Eski kaydı unutup yeniden bağlanınca bilgisayar internete bağlandı.
 
