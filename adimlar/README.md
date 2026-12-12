@@ -2,8 +2,6 @@
 
 Bu dosya, projeyi sıfırdan nasıl kurduğumu ve şu ana kadar geldiğim aşamayı adım adım anlatıyor. Her adımda **ne yaptığımı**, **neden öyle yaptığımı** ve **karşılaştığım hataları ve çözümlerini** yazdım. Fotoğraflar ilgili adımın hemen altında.
 
-Daha ayrıntılı, saat saat tutulmuş ham notlar: [gelistirme-gunlugu.md](gelistirme-gunlugu.md)
-
 ## İçindekiler
 
 0. [Malzemeler ve yazılım ortamı](#0-malzemeler-ve-yazılım-ortamı)

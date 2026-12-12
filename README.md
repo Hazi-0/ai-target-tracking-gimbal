@@ -61,7 +61,6 @@ docs/
   protocol.md                  → UART paket protokolü
 adimlar/
   README.md                    → kurulumdan bugüne adım adım anlatım, hatalar ve çözümler (fotoğraflı)
-  gelistirme-gunlugu.md        → saat saat tutulan ham geliştirme notları
 ```
 
 ## Yol haritası
