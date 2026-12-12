@@ -21,3 +21,7 @@ ESP32-CAM, Wi-Fi'a istasyon olarak bağlanır ve 80. portta bir web sunucusu aç
 
 GC2145 donanımsal JPEG yapmadığı için kareler `frame2jpg` ile yazılımla JPEG'e çevriliyor (2–4 kare/sn).
 Kullanmadan önce kodun başındaki `WIFI_ADI` ve `WIFI_SIFRE` satırlarını doldurun. Ağ **2.4 GHz** olmalı (iPhone hotspot'unda "Uyumluluğu En Üst Düzeye Çıkar" açık olmalı).
+
+[`esp32cam_fomo/`](esp32cam_fomo): FOMO modeli ESP32-CAM üzerinde. Kare 96×96'ya "squash" ile küçültülür (eğitimdeki gibi), model çalışır, topun merkezi, güven değeri ve süre Serial Monitor'e (115200) yazılır. Gerekli kütüphane: Edge Impulse'tan indirilen Arduino kütüphanesi `gimbal_top_ye_il_inferencing` (.zip, Sketch → Include Library → Add .ZIP Library).
+
+[`esp32cam_fomo_web/`](esp32cam_fomo_web): Aynı model + Wi-Fi. Tarayıcıda kamera karesi, modelin bulduğu merkez ve modele giren 96×96 görüntü canlı görünür; **Kaydet** (boşluk tuşu) yeni veri için kareyi indirir. Kullanmadan önce `WIFI_ADI` ve `WIFI_SIFRE` satırlarını doldurun.
